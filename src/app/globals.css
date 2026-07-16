@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #17212b;
+  --muted: #68737d;
+  --line: #e6e9e7;
+  --paper: #ffffff;
+  --canvas: #f6f7f4;
+  --navy: #17324d;
+  --green: #1f7a5a;
+  --amber: #b36b18;
+  --red: #b44646;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--canvas); font-family: Arial, Helvetica, sans-serif; }
+button, select { font: inherit; }
+button, a, select { -webkit-tap-highlight-color: transparent; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(23, 33, 43, .03); }
+.eyebrow { color: #74808b; font-size: .72rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+.focus-ring:focus-visible { outline: 3px solid rgba(31,122,90,.25); outline-offset: 2px; }

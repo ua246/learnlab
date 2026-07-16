@@ -1,0 +1,83 @@
+{
+  "users": [
+    {"id":"u-t1","name":"Ms Priya Shah","role":"teacher"},
+    {"id":"u-s1","name":"Maya Patel","role":"student"},
+    {"id":"u-s2","name":"Leo Thompson","role":"student"},
+    {"id":"u-s3","name":"Aisha Khan","role":"student"},
+    {"id":"u-s4","name":"Noah Williams","role":"student"},
+    {"id":"u-s5","name":"Sofia Rossi","role":"student"},
+    {"id":"u-s6","name":"Ethan Clarke","role":"student"},
+    {"id":"u-s7","name":"Amara Okafor","role":"student"},
+    {"id":"u-s8","name":"Jacob Green","role":"student"},
+    {"id":"u-s9","name":"Lily Chen","role":"student"},
+    {"id":"u-s10","name":"Ibrahim Ali","role":"student"}
+  ],
+  "students": [
+    {"id":"s1","userId":"u-s1","yearGroup":11},{"id":"s2","userId":"u-s2","yearGroup":11},
+    {"id":"s3","userId":"u-s3","yearGroup":11},{"id":"s4","userId":"u-s4","yearGroup":11},
+    {"id":"s5","userId":"u-s5","yearGroup":11},{"id":"s6","userId":"u-s6","yearGroup":11},
+    {"id":"s7","userId":"u-s7","yearGroup":11},{"id":"s8","userId":"u-s8","yearGroup":11},
+    {"id":"s9","userId":"u-s9","yearGroup":11},{"id":"s10","userId":"u-s10","yearGroup":11}
+  ],
+  "teachers": [{"id":"t1","userId":"u-t1","subjectKeys":["physics","chemistry","biology"]}],
+  "classes": [{"id":"c1","name":"11S/Sc1","yearGroup":11,"teacherId":"t1"}],
+  "classMemberships": [
+    {"classId":"c1","studentId":"s1"},{"classId":"c1","studentId":"s2"},{"classId":"c1","studentId":"s3"},{"classId":"c1","studentId":"s4"},{"classId":"c1","studentId":"s5"},
+    {"classId":"c1","studentId":"s6"},{"classId":"c1","studentId":"s7"},{"classId":"c1","studentId":"s8"},{"classId":"c1","studentId":"s9"},{"classId":"c1","studentId":"s10"}
+  ],
+  "subjects": [{"key":"physics","name":"Physics"},{"key":"chemistry","name":"Chemistry"},{"key":"biology","name":"Biology"}],
+  "topics": [
+    {"id":"p-energy","subjectKey":"physics","name":"Energy"},{"id":"p-electricity","subjectKey":"physics","name":"Electricity"},{"id":"p-forces","subjectKey":"physics","name":"Forces"},{"id":"p-waves","subjectKey":"physics","name":"Waves"},
+    {"id":"c-atomic","subjectKey":"chemistry","name":"Atomic structure"},{"id":"c-bonding","subjectKey":"chemistry","name":"Bonding"},{"id":"c-quant","subjectKey":"chemistry","name":"Quantitative chemistry"},{"id":"c-rates","subjectKey":"chemistry","name":"Rates of reaction"},
+    {"id":"b-cells","subjectKey":"biology","name":"Cell biology"},{"id":"b-organisation","subjectKey":"biology","name":"Organisation"},{"id":"b-homeostasis","subjectKey":"biology","name":"Homeostasis"},{"id":"b-inheritance","subjectKey":"biology","name":"Inheritance"}
+  ],
+  "targets": [
+    {"studentId":"s1","subjectKey":"physics","grade":8},{"studentId":"s1","subjectKey":"chemistry","grade":8},{"studentId":"s1","subjectKey":"biology","grade":8},
+    {"studentId":"s2","subjectKey":"physics","grade":6},{"studentId":"s2","subjectKey":"chemistry","grade":6},{"studentId":"s2","subjectKey":"biology","grade":6},
+    {"studentId":"s3","subjectKey":"physics","grade":7},{"studentId":"s3","subjectKey":"chemistry","grade":7},{"studentId":"s3","subjectKey":"biology","grade":7},
+    {"studentId":"s4","subjectKey":"physics","grade":5},{"studentId":"s4","subjectKey":"chemistry","grade":5},{"studentId":"s4","subjectKey":"biology","grade":5},
+    {"studentId":"s5","subjectKey":"physics","grade":8},{"studentId":"s5","subjectKey":"chemistry","grade":8},{"studentId":"s5","subjectKey":"biology","grade":8},
+    {"studentId":"s6","subjectKey":"physics","grade":6},{"studentId":"s6","subjectKey":"chemistry","grade":6},{"studentId":"s6","subjectKey":"biology","grade":6},
+    {"studentId":"s7","subjectKey":"physics","grade":7},{"studentId":"s7","subjectKey":"chemistry","grade":7},{"studentId":"s7","subjectKey":"biology","grade":7},
+    {"studentId":"s8","subjectKey":"physics","grade":5},{"studentId":"s8","subjectKey":"chemistry","grade":5},{"studentId":"s8","subjectKey":"biology","grade":5},
+    {"studentId":"s9","subjectKey":"physics","grade":9},{"studentId":"s9","subjectKey":"chemistry","grade":9},{"studentId":"s9","subjectKey":"biology","grade":9},
+    {"studentId":"s10","subjectKey":"physics","grade":6},{"studentId":"s10","subjectKey":"chemistry","grade":6},{"studentId":"s10","subjectKey":"biology","grade":6}
+  ],
+  "assessments": [
+    {"id":"a-p1","title":"Physics checkpoint 1","subjectKey":"physics","date":"2026-05-08","maxScore":100},{"id":"a-p2","title":"Physics summer mock","subjectKey":"physics","date":"2026-06-19","maxScore":100},
+    {"id":"a-c1","title":"Chemistry checkpoint 1","subjectKey":"chemistry","date":"2026-05-13","maxScore":100},{"id":"a-c2","title":"Chemistry summer mock","subjectKey":"chemistry","date":"2026-06-24","maxScore":100},
+    {"id":"a-b1","title":"Biology checkpoint 1","subjectKey":"biology","date":"2026-05-17","maxScore":100},{"id":"a-b2","title":"Biology summer mock","subjectKey":"biology","date":"2026-06-27","maxScore":100}
+  ],
+  "assessmentResults": [
+    {"id":"r1","assessmentId":"a-p1","studentId":"s1","score":72,"topicScores":[{"topicId":"p-energy","score":80},{"topicId":"p-electricity","score":61},{"topicId":"p-forces","score":76},{"topicId":"p-waves","score":71}]},{"id":"r2","assessmentId":"a-p2","studentId":"s1","score":77,"topicScores":[{"topicId":"p-energy","score":84},{"topicId":"p-electricity","score":65},{"topicId":"p-forces","score":81},{"topicId":"p-waves","score":78}]},
+    {"id":"r3","assessmentId":"a-c1","studentId":"s1","score":67,"topicScores":[{"topicId":"c-atomic","score":77},{"topicId":"c-bonding","score":70},{"topicId":"c-quant","score":49},{"topicId":"c-rates","score":65}]},{"id":"r4","assessmentId":"a-c2","studentId":"s1","score":71,"topicScores":[{"topicId":"c-atomic","score":82},{"topicId":"c-bonding","score":73},{"topicId":"c-quant","score":52},{"topicId":"c-rates","score":68}]},
+    {"id":"r5","assessmentId":"a-b1","studentId":"s1","score":75,"topicScores":[{"topicId":"b-cells","score":86},{"topicId":"b-organisation","score":74},{"topicId":"b-homeostasis","score":59},{"topicId":"b-inheritance","score":78}]},{"id":"r6","assessmentId":"a-b2","studentId":"s1","score":79,"topicScores":[{"topicId":"b-cells","score":89},{"topicId":"b-organisation","score":80},{"topicId":"b-homeostasis","score":62},{"topicId":"b-inheritance","score":82}]},
+    {"id":"r7","assessmentId":"a-p2","studentId":"s2","score":52,"topicScores":[{"topicId":"p-energy","score":58},{"topicId":"p-electricity","score":42},{"topicId":"p-forces","score":55},{"topicId":"p-waves","score":53}]},{"id":"r8","assessmentId":"a-c2","studentId":"s2","score":49,"topicScores":[{"topicId":"c-atomic","score":57},{"topicId":"c-bonding","score":51},{"topicId":"c-quant","score":35},{"topicId":"c-rates","score":53}]},{"id":"r9","assessmentId":"a-b2","studentId":"s2","score":60,"topicScores":[{"topicId":"b-cells","score":66},{"topicId":"b-organisation","score":63},{"topicId":"b-homeostasis","score":48},{"topicId":"b-inheritance","score":62}]},
+    {"id":"r10","assessmentId":"a-p2","studentId":"s3","score":69,"topicScores":[{"topicId":"p-energy","score":72},{"topicId":"p-electricity","score":65},{"topicId":"p-forces","score":71},{"topicId":"p-waves","score":67}]},{"id":"r11","assessmentId":"a-c2","studentId":"s3","score":74,"topicScores":[{"topicId":"c-atomic","score":78},{"topicId":"c-bonding","score":76},{"topicId":"c-quant","score":65},{"topicId":"c-rates","score":77}]},{"id":"r12","assessmentId":"a-b2","studentId":"s3","score":72,"topicScores":[{"topicId":"b-cells","score":81},{"topicId":"b-organisation","score":75},{"topicId":"b-homeostasis","score":59},{"topicId":"b-inheritance","score":73}]},
+    {"id":"r13","assessmentId":"a-p2","studentId":"s4","score":38,"topicScores":[{"topicId":"p-energy","score":46},{"topicId":"p-electricity","score":28},{"topicId":"p-forces","score":43},{"topicId":"p-waves","score":35}]},{"id":"r14","assessmentId":"a-c2","studentId":"s4","score":42,"topicScores":[{"topicId":"c-atomic","score":51},{"topicId":"c-bonding","score":45},{"topicId":"c-quant","score":29},{"topicId":"c-rates","score":43}]},{"id":"r15","assessmentId":"a-b2","studentId":"s4","score":46,"topicScores":[{"topicId":"b-cells","score":53},{"topicId":"b-organisation","score":48},{"topicId":"b-homeostasis","score":37},{"topicId":"b-inheritance","score":46}]},
+    {"id":"r16","assessmentId":"a-p2","studentId":"s5","score":82,"topicScores":[{"topicId":"p-energy","score":88},{"topicId":"p-electricity","score":79},{"topicId":"p-forces","score":84},{"topicId":"p-waves","score":77}]},{"id":"r17","assessmentId":"a-c2","studentId":"s5","score":76,"topicScores":[{"topicId":"c-atomic","score":85},{"topicId":"c-bonding","score":79},{"topicId":"c-quant","score":62},{"topicId":"c-rates","score":78}]},{"id":"r18","assessmentId":"a-b2","studentId":"s5","score":84,"topicScores":[{"topicId":"b-cells","score":91},{"topicId":"b-organisation","score":86},{"topicId":"b-homeostasis","score":74},{"topicId":"b-inheritance","score":85}]},
+    {"id":"r19","assessmentId":"a-p2","studentId":"s6","score":58,"topicScores":[{"topicId":"p-energy","score":65},{"topicId":"p-electricity","score":49},{"topicId":"p-forces","score":60},{"topicId":"p-waves","score":57}]},{"id":"r20","assessmentId":"a-c2","studentId":"s6","score":61,"topicScores":[{"topicId":"c-atomic","score":69},{"topicId":"c-bonding","score":64},{"topicId":"c-quant","score":48},{"topicId":"c-rates","score":63}]},{"id":"r21","assessmentId":"a-b2","studentId":"s6","score":55,"topicScores":[{"topicId":"b-cells","score":61},{"topicId":"b-organisation","score":58},{"topicId":"b-homeostasis","score":43},{"topicId":"b-inheritance","score":57}]},
+    {"id":"r22","assessmentId":"a-p2","studentId":"s7","score":63,"topicScores":[{"topicId":"p-energy","score":70},{"topicId":"p-electricity","score":52},{"topicId":"p-forces","score":66},{"topicId":"p-waves","score":64}]},{"id":"r23","assessmentId":"a-c2","studentId":"s7","score":68,"topicScores":[{"topicId":"c-atomic","score":73},{"topicId":"c-bonding","score":71},{"topicId":"c-quant","score":55},{"topicId":"c-rates","score":72}]},{"id":"r24","assessmentId":"a-b2","studentId":"s7","score":66,"topicScores":[{"topicId":"b-cells","score":74},{"topicId":"b-organisation","score":69},{"topicId":"b-homeostasis","score":51},{"topicId":"b-inheritance","score":68}]},
+    {"id":"r25","assessmentId":"a-p2","studentId":"s8","score":44,"topicScores":[{"topicId":"p-energy","score":52},{"topicId":"p-electricity","score":31},{"topicId":"p-forces","score":48},{"topicId":"p-waves","score":43}]},{"id":"r26","assessmentId":"a-c2","studentId":"s8","score":47,"topicScores":[{"topicId":"c-atomic","score":55},{"topicId":"c-bonding","score":49},{"topicId":"c-quant","score":33},{"topicId":"c-rates","score":50}]},{"id":"r27","assessmentId":"a-b2","studentId":"s8","score":51,"topicScores":[{"topicId":"b-cells","score":58},{"topicId":"b-organisation","score":54},{"topicId":"b-homeostasis","score":39},{"topicId":"b-inheritance","score":53}]},
+    {"id":"r28","assessmentId":"a-p2","studentId":"s9","score":89,"topicScores":[{"topicId":"p-energy","score":94},{"topicId":"p-electricity","score":86},{"topicId":"p-forces","score":91},{"topicId":"p-waves","score":85}]},{"id":"r29","assessmentId":"a-c2","studentId":"s9","score":87,"topicScores":[{"topicId":"c-atomic","score":93},{"topicId":"c-bonding","score":90},{"topicId":"c-quant","score":79},{"topicId":"c-rates","score":88}]},{"id":"r30","assessmentId":"a-b2","studentId":"s9","score":91,"topicScores":[{"topicId":"b-cells","score":96},{"topicId":"b-organisation","score":92},{"topicId":"b-homeostasis","score":84},{"topicId":"b-inheritance","score":93}]},
+    {"id":"r31","assessmentId":"a-p2","studentId":"s10","score":54,"topicScores":[{"topicId":"p-energy","score":61},{"topicId":"p-electricity","score":45},{"topicId":"p-forces","score":57},{"topicId":"p-waves","score":53}]},{"id":"r32","assessmentId":"a-c2","studentId":"s10","score":57,"topicScores":[{"topicId":"c-atomic","score":65},{"topicId":"c-bonding","score":60},{"topicId":"c-quant","score":42},{"topicId":"c-rates","score":59}]},{"id":"r33","assessmentId":"a-b2","studentId":"s10","score":62,"topicScores":[{"topicId":"b-cells","score":69},{"topicId":"b-organisation","score":65},{"topicId":"b-homeostasis","score":49},{"topicId":"b-inheritance","score":64}]}
+  ],
+  "homework": [
+    {"id":"h1","title":"Electricity exam questions","subjectKey":"physics","topicIds":["p-electricity"],"dueDate":"2026-07-10"},
+    {"id":"h2","title":"Quantitative chemistry practice","subjectKey":"chemistry","topicIds":["c-quant"],"dueDate":"2026-07-18"},
+    {"id":"h3","title":"Homeostasis retrieval quiz","subjectKey":"biology","topicIds":["b-homeostasis"],"dueDate":"2026-07-21"},
+    {"id":"h4","title":"Forces required practical","subjectKey":"physics","topicIds":["p-forces"],"dueDate":"2026-07-25"}
+  ],
+  "homeworkAssignments": [
+    {"homeworkId":"h1","studentId":"s1","status":"completed","completedAt":"2026-07-09"},{"homeworkId":"h2","studentId":"s1","status":"due"},{"homeworkId":"h3","studentId":"s1","status":"due"},{"homeworkId":"h4","studentId":"s1","status":"due"},
+    {"homeworkId":"h1","studentId":"s2","status":"overdue"},{"homeworkId":"h2","studentId":"s2","status":"due"},{"homeworkId":"h3","studentId":"s2","status":"due"},{"homeworkId":"h4","studentId":"s2","status":"due"},
+    {"homeworkId":"h1","studentId":"s3","status":"completed","completedAt":"2026-07-08"},{"homeworkId":"h2","studentId":"s3","status":"completed","completedAt":"2026-07-15"},{"homeworkId":"h3","studentId":"s3","status":"due"},{"homeworkId":"h4","studentId":"s3","status":"due"},
+    {"homeworkId":"h1","studentId":"s4","status":"overdue"},{"homeworkId":"h2","studentId":"s4","status":"due"},{"homeworkId":"h3","studentId":"s4","status":"due"},{"homeworkId":"h4","studentId":"s4","status":"due"},
+    {"homeworkId":"h1","studentId":"s5","status":"completed","completedAt":"2026-07-07"},{"homeworkId":"h2","studentId":"s5","status":"completed","completedAt":"2026-07-14"},{"homeworkId":"h3","studentId":"s5","status":"due"},{"homeworkId":"h4","studentId":"s5","status":"due"},
+    {"homeworkId":"h1","studentId":"s6","status":"completed","completedAt":"2026-07-10"},{"homeworkId":"h2","studentId":"s6","status":"due"},{"homeworkId":"h3","studentId":"s6","status":"due"},{"homeworkId":"h4","studentId":"s6","status":"due"},
+    {"homeworkId":"h1","studentId":"s7","status":"completed","completedAt":"2026-07-09"},{"homeworkId":"h2","studentId":"s7","status":"due"},{"homeworkId":"h3","studentId":"s7","status":"due"},{"homeworkId":"h4","studentId":"s7","status":"due"},
+    {"homeworkId":"h1","studentId":"s8","status":"overdue"},{"homeworkId":"h2","studentId":"s8","status":"due"},{"homeworkId":"h3","studentId":"s8","status":"due"},{"homeworkId":"h4","studentId":"s8","status":"due"},
+    {"homeworkId":"h1","studentId":"s9","status":"completed","completedAt":"2026-07-06"},{"homeworkId":"h2","studentId":"s9","status":"completed","completedAt":"2026-07-13"},{"homeworkId":"h3","studentId":"s9","status":"due"},{"homeworkId":"h4","studentId":"s9","status":"due"},
+    {"homeworkId":"h1","studentId":"s10","status":"overdue"},{"homeworkId":"h2","studentId":"s10","status":"due"},{"homeworkId":"h3","studentId":"s10","status":"due"},{"homeworkId":"h4","studentId":"s10","status":"due"}
+  ]
+}

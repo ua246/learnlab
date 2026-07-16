@@ -1,0 +1,234 @@
+import { randomUUID } from "node:crypto";
+import { calculateTopicMastery, estimateGrade } from "@/domain/mastery";
+import type {
+  AssessmentResult,
+  Database,
+  HomeworkStatus,
+  InterventionStatus,
+  SubjectKey,
+  SubjectProgress,
+  TopicMastery,
+} from "@/domain/types";
+import { progressRepository, type ProgressRepository } from "@/data/repository";
+
+export class NotFoundError extends Error {}
+export class ValidationError extends Error {}
+
+const average = (values: number[]) =>
+  values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : 0;
+
+function studentName(database: Database, studentId: string): string {
+  const student = database.students.find((item) => item.id === studentId);
+  const user = student && database.users.find((item) => item.id === student.userId);
+  if (!student || !user) throw new NotFoundError("Student not found");
+  return user.name;
+}
+
+function buildSubjectProgress(database: Database, studentId: string, subjectKey: SubjectKey): SubjectProgress {
+  const subject = database.subjects.find((item) => item.key === subjectKey);
+  const topics = database.topics.filter((topic) => topic.subjectKey === subjectKey);
+  const assessments = database.assessments.filter((assessment) => assessment.subjectKey === subjectKey);
+  const assessmentIds = new Set(assessments.map((assessment) => assessment.id));
+  const results = database.assessmentResults.filter(
+    (result) => result.studentId === studentId && assessmentIds.has(result.assessmentId),
+  );
+  const topicMastery = topics.map((topic) => calculateTopicMastery(topic, results, assessments));
+  const averageScore = average(results.map((result) => result.score));
+  return {
+    subjectKey,
+    subjectName: subject?.name ?? subjectKey,
+    targetGrade: database.targets.find((target) => target.studentId === studentId && target.subjectKey === subjectKey)?.grade ?? 0,
+    estimatedGrade: estimateGrade(averageScore),
+    averageScore,
+    mastery: average(topicMastery.map((topic) => topic.score)),
+    topics: topicMastery,
+  };
+}
+
+function intervention(subjects: SubjectProgress[], overdueCount: number): InterventionStatus {
+  const largestGap = Math.max(...subjects.map((subject) => subject.targetGrade - subject.estimatedGrade));
+  if (largestGap >= 2 || overdueCount >= 2) return "Priority";
+  if (largestGap >= 1 || overdueCount === 1) return "Watch";
+  return "On track";
+}
+
+export async function listStudents(repository: ProgressRepository = progressRepository) {
+  const db = await repository.getDatabase();
+  return db.students.map((student) => ({
+    id: student.id,
+    name: studentName(db, student.id),
+    yearGroup: student.yearGroup,
+    class: db.classes.find((classItem) =>
+      db.classMemberships.some((membership) => membership.classId === classItem.id && membership.studentId === student.id),
+    )?.name,
+  }));
+}
+
+export async function getStudentProgress(studentId: string, repository: ProgressRepository = progressRepository) {
+  const db = await repository.getDatabase();
+  const student = db.students.find((item) => item.id === studentId);
+  if (!student) throw new NotFoundError("Student not found");
+  const classMembership = db.classMemberships.find((item) => item.studentId === studentId);
+  const classItem = db.classes.find((item) => item.id === classMembership?.classId);
+  const subjects = db.subjects.map((subject) => buildSubjectProgress(db, studentId, subject.key));
+  const results = db.assessmentResults
+    .filter((result) => result.studentId === studentId)
+    .map((result) => {
+      const assessment = db.assessments.find((item) => item.id === result.assessmentId);
+      return { ...result, title: assessment?.title ?? "Assessment", date: assessment?.date ?? "", subjectKey: assessment?.subjectKey ?? "physics" };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const homework = db.homeworkAssignments
+    .filter((assignment) => assignment.studentId === studentId)
+    .map((assignment) => ({ ...assignment, ...db.homework.find((item) => item.id === assignment.homeworkId) }))
+    .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
+  const allTopics = subjects.flatMap((subject) => subject.topics);
+  const recommended = [...allTopics]
+    .sort((a, b) => {
+      const aHomework = homework.some((item) => item.status !== "completed" && item.topicIds?.includes(a.topicId)) ? 12 : 0;
+      const bHomework = homework.some((item) => item.status !== "completed" && item.topicIds?.includes(b.topicId)) ? 12 : 0;
+      return a.score - aHomework - (b.score - bHomework);
+    })
+    .slice(0, 3)
+    .map((topic) => ({
+      ...topic,
+      reason: homework.some((item) => item.status !== "completed" && item.topicIds?.includes(topic.topicId))
+        ? `Your mastery is ${topic.score}% and this topic appears in upcoming work.`
+        : `This is one of your lowest recent mastery scores at ${topic.score}%.`,
+    }));
+  const overdueCount = homework.filter((item) => item.status === "overdue").length;
+
+  return {
+    student: { id: student.id, name: studentName(db, studentId), yearGroup: student.yearGroup, className: classItem?.name ?? "Unassigned" },
+    overallProgress: average(subjects.map((subject) => subject.mastery)),
+    subjects,
+    recentAssessments: results,
+    homework,
+    recommended,
+    intervention: intervention(subjects, overdueCount),
+  };
+}
+
+export async function getStudent(studentId: string, repository: ProgressRepository = progressRepository) {
+  const progress = await getStudentProgress(studentId, repository);
+  return { ...progress.student, intervention: progress.intervention };
+}
+
+export async function listClasses(repository: ProgressRepository = progressRepository) {
+  const db = await repository.getDatabase();
+  return db.classes.map((classItem) => ({
+    ...classItem,
+    studentCount: db.classMemberships.filter((item) => item.classId === classItem.id).length,
+    teacherName: db.users.find((user) => user.id === db.teachers.find((teacher) => teacher.id === classItem.teacherId)?.userId)?.name,
+  }));
+}
+
+export async function getClass(classId: string, repository: ProgressRepository = progressRepository) {
+  const classes = await listClasses(repository);
+  const classItem = classes.find((item) => item.id === classId);
+  if (!classItem) throw new NotFoundError("Class not found");
+  return classItem;
+}
+
+export async function getClassInsights(classId: string, repository: ProgressRepository = progressRepository) {
+  const db = await repository.getDatabase();
+  const classItem = db.classes.find((item) => item.id === classId);
+  if (!classItem) throw new NotFoundError("Class not found");
+  const studentIds = db.classMemberships.filter((item) => item.classId === classId).map((item) => item.studentId);
+  const progress = await Promise.all(studentIds.map((studentId) => getStudentProgress(studentId, repository)));
+  const rows = progress.map((item) => {
+    const latest = item.recentAssessments[0];
+    const overdue = item.homework.filter((homework) => homework.status === "overdue").length;
+    return {
+      studentId: item.student.id,
+      name: item.student.name,
+      targetGrade: Math.round(average(item.subjects.map((subject) => subject.targetGrade))),
+      estimatedGrade: Math.round(average(item.subjects.map((subject) => subject.estimatedGrade))),
+      recentScore: latest?.score ?? 0,
+      homeworkStatus: overdue ? `${overdue} overdue` : "Up to date",
+      intervention: item.intervention,
+      subjects: item.subjects,
+    };
+  });
+  const subjectPerformance = db.subjects.map((subject) => ({
+    subjectKey: subject.key,
+    name: subject.name,
+    average: average(rows.map((row) => row.subjects.find((item) => item.subjectKey === subject.key)?.averageScore ?? 0)),
+  }));
+  const topicHeatmap = db.topics.map((topic) => ({
+    topicId: topic.id,
+    name: topic.name,
+    subjectKey: topic.subjectKey,
+    mastery: average(progress.flatMap((item) => item.subjects.flatMap((subject) => subject.topics)).filter((item) => item.topicId === topic.id).map((item) => item.score)),
+  }));
+  const completed = db.homeworkAssignments.filter((item) => studentIds.includes(item.studentId) && item.status === "completed").length;
+  const totalAssignments = db.homeworkAssignments.filter((item) => studentIds.includes(item.studentId)).length;
+  return {
+    class: { id: classItem.id, name: classItem.name, yearGroup: classItem.yearGroup },
+    metrics: {
+      totalStudents: rows.length,
+      classAverage: average(rows.map((row) => row.recentScore)),
+      homeworkCompletionRate: totalAssignments ? Math.round((completed / totalAssignments) * 100) : 0,
+      belowTarget: rows.filter((row) => row.estimatedGrade < row.targetGrade).length,
+    },
+    subjectPerformance,
+    topicHeatmap,
+    students: rows,
+  };
+}
+
+export async function getClassStudents(classId: string, repository: ProgressRepository = progressRepository) {
+  const insights = await getClassInsights(classId, repository);
+  return insights.students;
+}
+
+export async function addAssessmentResult(
+  studentId: string,
+  input: { assessmentId?: unknown; score?: unknown; topicScores?: unknown },
+  repository: ProgressRepository = progressRepository,
+) {
+  const db = await repository.getDatabase();
+  if (!db.students.some((student) => student.id === studentId)) throw new NotFoundError("Student not found");
+  if (typeof input.assessmentId !== "string" || !db.assessments.some((assessment) => assessment.id === input.assessmentId)) {
+    throw new ValidationError("assessmentId must identify an existing assessment");
+  }
+  if (typeof input.score !== "number" || input.score < 0 || input.score > 100) {
+    throw new ValidationError("score must be a number from 0 to 100");
+  }
+  if (!Array.isArray(input.topicScores) || !input.topicScores.every((item) => {
+    if (typeof item !== "object" || item === null) return false;
+    const candidate = item as Record<string, unknown>;
+    return typeof candidate.topicId === "string" && typeof candidate.score === "number" && candidate.score >= 0 && candidate.score <= 100;
+  })) throw new ValidationError("topicScores must contain valid topicId and score values");
+  const result: AssessmentResult = {
+    id: randomUUID(),
+    assessmentId: input.assessmentId,
+    studentId,
+    score: input.score,
+    topicScores: input.topicScores as AssessmentResult["topicScores"],
+  };
+  return repository.addAssessmentResult(result);
+}
+
+export async function patchHomework(
+  homeworkId: string,
+  input: { studentId?: unknown; status?: unknown },
+  repository: ProgressRepository = progressRepository,
+) {
+  const statuses: HomeworkStatus[] = ["completed", "due", "overdue"];
+  if (typeof input.studentId !== "string") throw new ValidationError("studentId is required");
+  if (typeof input.status !== "string" || !statuses.includes(input.status as HomeworkStatus)) {
+    throw new ValidationError("status must be completed, due, or overdue");
+  }
+  try {
+    await repository.updateHomeworkStatus(homeworkId, input.studentId, input.status as HomeworkStatus);
+  } catch (error) {
+    if (error instanceof Error && error.message === "HOMEWORK_ASSIGNMENT_NOT_FOUND") throw new NotFoundError("Homework assignment not found");
+    throw error;
+  }
+  return { homeworkId, studentId: input.studentId, status: input.status };
+}
+
+export type StudentProgressView = Awaited<ReturnType<typeof getStudentProgress>>;
+export type ClassInsightsView = Awaited<ReturnType<typeof getClassInsights>>;
+export type { TopicMastery };

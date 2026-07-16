@@ -1,0 +1,130 @@
+openapi: 3.1.0
+info:
+  title: LearnLab Progress API
+  version: 0.1.0
+  description: Prototype read contract for future permission-aware ChatGPT integration. All current data is fictional.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/students:
+    get:
+      operationId: listStudents
+      summary: List students visible to the current demo user
+      responses:
+        '200':
+          description: Student summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StudentSummary' }
+  /api/students/{studentId}:
+    get:
+      operationId: getStudent
+      summary: Get a student summary
+      parameters: [ { $ref: '#/components/parameters/StudentId' } ]
+      responses:
+        '200':
+          description: Student summary
+          content: { application/json: { schema: { $ref: '#/components/schemas/StudentSummary' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/students/{studentId}/progress:
+    get:
+      operationId: getStudentProgress
+      summary: Get calculated progress, evidence, homework and revision priorities
+      parameters: [ { $ref: '#/components/parameters/StudentId' } ]
+      responses:
+        '200':
+          description: Complete student progress view
+          content: { application/json: { schema: { $ref: '#/components/schemas/StudentProgress' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/classes:
+    get:
+      operationId: listClasses
+      summary: List classes visible to the current demo user
+      responses:
+        '200':
+          description: Class summaries
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ClassSummary' } } } }
+  /api/classes/{classId}:
+    get:
+      operationId: getClass
+      summary: Get a class summary
+      parameters: [ { $ref: '#/components/parameters/ClassId' } ]
+      responses:
+        '200': { description: Class summary, content: { application/json: { schema: { $ref: '#/components/schemas/ClassSummary' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/classes/{classId}/students:
+    get:
+      operationId: listClassStudents
+      summary: Get progress rows for students in a class
+      parameters: [ { $ref: '#/components/parameters/ClassId' } ]
+      responses:
+        '200': { description: Class student rows, content: { application/json: { schema: { type: array, items: { type: object, additionalProperties: true } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/classes/{classId}/insights:
+    get:
+      operationId: getClassInsights
+      summary: Get class metrics, subject performance, topic mastery and intervention rows
+      parameters: [ { $ref: '#/components/parameters/ClassId' } ]
+      responses:
+        '200': { description: Complete class insight view, content: { application/json: { schema: { $ref: '#/components/schemas/ClassInsights' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    StudentId: { name: studentId, in: path, required: true, schema: { type: string }, description: Identifier resolved within the caller's authorised scope in production }
+    ClassId: { name: classId, in: path, required: true, schema: { type: string }, description: Identifier resolved within the caller's authorised scope in production }
+  responses:
+    NotFound: { description: Resource not found or not visible, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties: { error: { type: string } }
+    StudentSummary:
+      type: object
+      required: [id, name, yearGroup]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        yearGroup: { type: integer, const: 11 }
+        class: { type: string }
+    ClassSummary:
+      type: object
+      required: [id, name, yearGroup, studentCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        yearGroup: { type: integer, const: 11 }
+        studentCount: { type: integer }
+        teacherName: { type: string }
+    TopicMastery:
+      type: object
+      required: [topicId, topicName, subjectKey, score, band, evidenceCount]
+      properties:
+        topicId: { type: string }
+        topicName: { type: string }
+        subjectKey: { type: string, enum: [physics, chemistry, biology] }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        band: { type: string, enum: [Secure, Developing, Needs attention] }
+        evidenceCount: { type: integer, minimum: 0 }
+    StudentProgress:
+      type: object
+      required: [student, overallProgress, subjects, recentAssessments, homework, recommended, intervention]
+      properties:
+        student: { $ref: '#/components/schemas/StudentSummary' }
+        overallProgress: { type: integer, minimum: 0, maximum: 100 }
+        subjects: { type: array, items: { type: object, additionalProperties: true } }
+        recentAssessments: { type: array, items: { type: object, additionalProperties: true } }
+        homework: { type: array, items: { type: object, additionalProperties: true } }
+        recommended: { type: array, maxItems: 3, items: { $ref: '#/components/schemas/TopicMastery' } }
+        intervention: { type: string, enum: [On track, Watch, Priority] }
+    ClassInsights:
+      type: object
+      required: [class, metrics, subjectPerformance, topicHeatmap, students]
+      properties:
+        class: { $ref: '#/components/schemas/ClassSummary' }
+        metrics: { type: object, additionalProperties: true }
+        subjectPerformance: { type: array, items: { type: object, additionalProperties: true } }
+        topicHeatmap: { type: array, items: { type: object, additionalProperties: true } }
+        students: { type: array, items: { type: object, additionalProperties: true } }
