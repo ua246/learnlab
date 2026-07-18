@@ -36,4 +36,16 @@ describe("student API routes", () => {
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toEqual({ error: "This key is not allowed to access that student" });
   });
+
+  it("returns the fictional coach-only learning profile for the matching demo student", async () => {
+    delete process.env.LEARNLAB_ACTION_ACCESS_GRANTS;
+    const request = new Request("http://localhost/api/actions/student-progress", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ studentKey: "maya_patel_2009_09_14", studentId: "s1" }),
+    });
+    const response = await postStudentAction(request);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ student: { id: "s1" }, learningProfile: { preferredSessionMinutes: 50, preferredMethods: ["Exam questions", "Flashcards"] } });
+  });
 });

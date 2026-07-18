@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { AssessmentResult, Database, HomeworkStatus } from "@/domain/types";
+import { enrichDemoDatabase } from "@/data/demo-records";
 
 export interface ProgressRepository {
   getDatabase(): Promise<Database>;
@@ -13,7 +14,7 @@ export class JsonProgressRepository implements ProgressRepository {
 
   async getDatabase(): Promise<Database> {
     const contents = await fs.readFile(this.filePath, "utf8");
-    return JSON.parse(contents) as Database;
+    return enrichDemoDatabase(JSON.parse(contents) as Database);
   }
 
   private async save(database: Database): Promise<void> {

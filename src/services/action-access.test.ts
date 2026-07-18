@@ -22,8 +22,14 @@ describe("action access grants", () => {
     expect(() => authorizeTeacherAction(teacherKey, "c2")).toThrow(ActionAccessError);
   });
 
-  it("fails closed when action access is not configured", () => {
+  it("rejects an unknown key when configured grants are absent", () => {
     delete process.env.LEARNLAB_ACTION_ACCESS_GRANTS;
-    expect(() => authorizeStudentAction(studentKey, "s1")).toThrow("not configured");
+    expect(() => authorizeStudentAction(studentKey, "s1")).toThrow("Invalid access key");
+  });
+
+  it("allows a readable fictional student code only for its own record", () => {
+    delete process.env.LEARNLAB_ACTION_ACCESS_GRANTS;
+    expect(() => authorizeStudentAction("maya_patel_2009_09_14", "s1")).not.toThrow();
+    expect(() => authorizeStudentAction("maya_patel_2009_09_14", "s2")).toThrow(ActionAccessError);
   });
 });

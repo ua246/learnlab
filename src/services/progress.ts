@@ -42,6 +42,12 @@ function buildSubjectProgress(database: Database, studentId: string, subjectKey:
     averageScore,
     mastery: average(topicMastery.map((topic) => topic.score)),
     topics: topicMastery,
+    papers: ([1, 2] as const).map((paper) => {
+      const paperTopics = topicMastery.filter((topic) => topic.paper === paper);
+      const paperAssessmentIds = new Set(assessments.filter((assessment) => assessment.paper === paper || assessment.topicIds?.some((topicId) => paperTopics.some((topic) => topic.topicId === topicId))).map((assessment) => assessment.id));
+      const paperResults = results.filter((result) => paperAssessmentIds.has(result.assessmentId));
+      return { paper, mastery: average(paperTopics.map((topic) => topic.score)), averageScore: average(paperResults.map((result) => result.score)), topics: paperTopics };
+    }),
   };
 }
 
@@ -107,6 +113,17 @@ export async function getStudentProgress(studentId: string, repository: Progress
     recommended,
     intervention: intervention(subjects, overdueCount),
   };
+}
+
+export async function getStudentCoachContext(studentId: string, repository: ProgressRepository = progressRepository) {
+  const [progress, db] = await Promise.all([getStudentProgress(studentId, repository), repository.getDatabase()]);
+  const learningProfile = db.learningProfiles.find((profile) => profile.studentId === studentId);
+  if (!learningProfile) throw new NotFoundError("Student learning profile not found");
+  return { ...progress, learningProfile };
+}
+
+export async function getTeacherStudentRecord(studentId: string, repository: ProgressRepository = progressRepository) {
+  return getStudentCoachContext(studentId, repository);
 }
 
 export async function getStudent(studentId: string, repository: ProgressRepository = progressRepository) {
@@ -177,6 +194,12 @@ export async function getClassInsights(classId: string, repository: ProgressRepo
   };
 }
 
+export async function getTeacherClassCoachContext(classId: string, repository: ProgressRepository = progressRepository) {
+  const [insights, db] = await Promise.all([getClassInsights(classId, repository), repository.getDatabase()]);
+  const studentIds = new Set(insights.students.map((student) => student.studentId));
+  return { ...insights, learningProfiles: db.learningProfiles.filter((profile) => studentIds.has(profile.studentId)) };
+}
+
 export async function getClassStudents(classId: string, repository: ProgressRepository = progressRepository) {
   const insights = await getClassInsights(classId, repository);
   return insights.students;
@@ -230,5 +253,6 @@ export async function patchHomework(
 }
 
 export type StudentProgressView = Awaited<ReturnType<typeof getStudentProgress>>;
+export type TeacherStudentRecordView = Awaited<ReturnType<typeof getTeacherStudentRecord>>;
 export type ClassInsightsView = Awaited<ReturnType<typeof getClassInsights>>;
 export type { TopicMastery };

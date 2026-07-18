@@ -41,6 +41,7 @@ export interface Subject {
 export interface Topic {
   id: string;
   subjectKey: SubjectKey;
+  paper?: 1 | 2;
   name: string;
 }
 
@@ -56,6 +57,9 @@ export interface Assessment {
   subjectKey: SubjectKey;
   date: string;
   maxScore: number;
+  assessmentType?: "mock" | "paper" | "topic-test";
+  paper?: 1 | 2;
+  topicIds?: string[];
 }
 
 export interface AssessmentResult {
@@ -81,6 +85,17 @@ export interface HomeworkAssignment {
   completedAt?: string;
 }
 
+export interface StudentLearningProfile {
+  studentId: string;
+  preferredSessionMinutes: number;
+  availableDays: string[];
+  preferredMethods: string[];
+  motivationStyle: string;
+  subjectEnjoyment: Record<SubjectKey, number>;
+  confidence: Record<SubjectKey, number>;
+  teacherCoachNote: string;
+}
+
 export interface Database {
   users: User[];
   students: Student[];
@@ -94,12 +109,14 @@ export interface Database {
   assessmentResults: AssessmentResult[];
   homework: Homework[];
   homeworkAssignments: HomeworkAssignment[];
+  learningProfiles: StudentLearningProfile[];
 }
 
 export interface TopicMastery {
   topicId: string;
   topicName: string;
   subjectKey: SubjectKey;
+  paper?: 1 | 2;
   score: number;
   band: MasteryBand;
   evidenceCount: number;
@@ -113,4 +130,5 @@ export interface SubjectProgress {
   averageScore: number;
   mastery: number;
   topics: TopicMastery[];
+  papers: Array<{ paper: 1 | 2; mastery: number; averageScore: number; topics: TopicMastery[] }>;
 }
