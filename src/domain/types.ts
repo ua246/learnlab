@@ -1,0 +1,116 @@
+export type SubjectKey = "physics" | "chemistry" | "biology";
+export type MasteryBand = "Secure" | "Developing" | "Needs attention";
+export type HomeworkStatus = "completed" | "due" | "overdue";
+export type InterventionStatus = "On track" | "Watch" | "Priority";
+
+export interface User {
+  id: string;
+  name: string;
+  role: "student" | "teacher";
+}
+
+export interface Student {
+  id: string;
+  userId: string;
+  yearGroup: 11;
+}
+
+export interface Teacher {
+  id: string;
+  userId: string;
+  subjectKeys: SubjectKey[];
+}
+
+export interface ScienceClass {
+  id: string;
+  name: string;
+  yearGroup: 11;
+  teacherId: string;
+}
+
+export interface ClassMembership {
+  classId: string;
+  studentId: string;
+}
+
+export interface Subject {
+  key: SubjectKey;
+  name: string;
+}
+
+export interface Topic {
+  id: string;
+  subjectKey: SubjectKey;
+  name: string;
+}
+
+export interface GradeTarget {
+  studentId: string;
+  subjectKey: SubjectKey;
+  grade: number;
+}
+
+export interface Assessment {
+  id: string;
+  title: string;
+  subjectKey: SubjectKey;
+  date: string;
+  maxScore: number;
+}
+
+export interface AssessmentResult {
+  id: string;
+  assessmentId: string;
+  studentId: string;
+  score: number;
+  topicScores: { topicId: string; score: number }[];
+}
+
+export interface Homework {
+  id: string;
+  title: string;
+  subjectKey: SubjectKey;
+  topicIds: string[];
+  dueDate: string;
+}
+
+export interface HomeworkAssignment {
+  homeworkId: string;
+  studentId: string;
+  status: HomeworkStatus;
+  completedAt?: string;
+}
+
+export interface Database {
+  users: User[];
+  students: Student[];
+  teachers: Teacher[];
+  classes: ScienceClass[];
+  classMemberships: ClassMembership[];
+  subjects: Subject[];
+  topics: Topic[];
+  targets: GradeTarget[];
+  assessments: Assessment[];
+  assessmentResults: AssessmentResult[];
+  homework: Homework[];
+  homeworkAssignments: HomeworkAssignment[];
+}
+
+export interface TopicMastery {
+  topicId: string;
+  topicName: string;
+  subjectKey: SubjectKey;
+  score: number;
+  band: MasteryBand;
+  evidenceCount: number;
+}
+
+export interface SubjectProgress {
+  subjectKey: SubjectKey;
+  subjectName: string;
+  targetGrade: number;
+  estimatedGrade: number;
+  averageScore: number;
+  mastery: number;
+  topics: TopicMastery[];
+}
