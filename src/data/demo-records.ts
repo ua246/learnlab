@@ -1,0 +1,104 @@
+import type { Database, Homework, StudentLearningProfile, SubjectKey, Topic } from "@/domain/types";
+
+const paperTopics: Array<Pick<Topic, "id" | "subjectKey" | "name" | "paper">> = [
+  { id: "p-energy", subjectKey: "physics", paper: 1, name: "Energy" },
+  { id: "p-electricity", subjectKey: "physics", paper: 1, name: "Electricity" },
+  { id: "p-particles", subjectKey: "physics", paper: 1, name: "Particle model of matter" },
+  { id: "p-atomic", subjectKey: "physics", paper: 1, name: "Atomic structure" },
+  { id: "p-forces", subjectKey: "physics", paper: 2, name: "Forces" },
+  { id: "p-waves", subjectKey: "physics", paper: 2, name: "Waves" },
+  { id: "p-magnetism", subjectKey: "physics", paper: 2, name: "Magnetism and electromagnetism" },
+  { id: "p-space", subjectKey: "physics", paper: 2, name: "Space physics" },
+  { id: "c-atomic", subjectKey: "chemistry", paper: 1, name: "Atomic structure and the periodic table" },
+  { id: "c-bonding", subjectKey: "chemistry", paper: 1, name: "Bonding, structure and properties" },
+  { id: "c-quant", subjectKey: "chemistry", paper: 1, name: "Quantitative chemistry" },
+  { id: "c-changes", subjectKey: "chemistry", paper: 1, name: "Chemical changes" },
+  { id: "c-rates", subjectKey: "chemistry", paper: 2, name: "Rates of reaction" },
+  { id: "c-organic", subjectKey: "chemistry", paper: 2, name: "Organic chemistry" },
+  { id: "c-analysis", subjectKey: "chemistry", paper: 2, name: "Chemical analysis" },
+  { id: "c-atmosphere", subjectKey: "chemistry", paper: 2, name: "Chemistry of the atmosphere" },
+  { id: "b-cells", subjectKey: "biology", paper: 1, name: "Cell biology" },
+  { id: "b-organisation", subjectKey: "biology", paper: 1, name: "Organisation" },
+  { id: "b-infection", subjectKey: "biology", paper: 1, name: "Infection and response" },
+  { id: "b-bioenergetics", subjectKey: "biology", paper: 1, name: "Bioenergetics" },
+  { id: "b-homeostasis", subjectKey: "biology", paper: 2, name: "Homeostasis and response" },
+  { id: "b-inheritance", subjectKey: "biology", paper: 2, name: "Inheritance, variation and evolution" },
+  { id: "b-ecology", subjectKey: "biology", paper: 2, name: "Ecology" },
+];
+
+const profiles: StudentLearningProfile[] = [
+  { studentId: "s1", preferredSessionMinutes: 50, availableDays: ["Tuesday", "Thursday", "Sunday"], preferredMethods: ["Exam questions", "Flashcards"], motivationStyle: "Likes a clear challenge and visible progress.", subjectEnjoyment: { physics: 4, chemistry: 3, biology: 4 }, confidence: { physics: 4, chemistry: 2, biology: 3 }, teacherCoachNote: "Prefers one target at a time; encourage quantitative chemistry practice without overloading." },
+  { studentId: "s2", preferredSessionMinutes: 25, availableDays: ["Monday", "Wednesday", "Saturday"], preferredMethods: ["Worked examples", "Short retrieval quizzes"], motivationStyle: "Benefits from a quick first win and a short finish line.", subjectEnjoyment: { physics: 2, chemistry: 2, biology: 3 }, confidence: { physics: 2, chemistry: 1, biology: 3 }, teacherCoachNote: "Use short, structured sessions. Check understanding after every worked example." },
+  { studentId: "s3", preferredSessionMinutes: 45, availableDays: ["Tuesday", "Friday", "Sunday"], preferredMethods: ["Notes", "Exam questions"], motivationStyle: "Responds well to stretch questions once the foundation is secure.", subjectEnjoyment: { physics: 3, chemistry: 4, biology: 4 }, confidence: { physics: 3, chemistry: 4, biology: 3 }, teacherCoachNote: "Confident in chemistry; revisit biology homeostasis with retrieval before moving on." },
+  { studentId: "s4", preferredSessionMinutes: 20, availableDays: ["Monday", "Thursday", "Saturday"], preferredMethods: ["Video recap", "One-question-at-a-time practice"], motivationStyle: "Needs a calm, achievable start and specific encouragement for effort.", subjectEnjoyment: { physics: 2, chemistry: 2, biology: 2 }, confidence: { physics: 1, chemistry: 1, biology: 2 }, teacherCoachNote: "Keep tasks small and concrete. Prioritise electricity, quantitative chemistry and homeostasis." },
+  { studentId: "s5", preferredSessionMinutes: 60, availableDays: ["Tuesday", "Thursday", "Sunday"], preferredMethods: ["Past-paper questions", "Teaching it back"], motivationStyle: "Enjoys difficult questions and independent extension.", subjectEnjoyment: { physics: 4, chemistry: 4, biology: 4 }, confidence: { physics: 4, chemistry: 3, biology: 4 }, teacherCoachNote: "Use challenge tasks after core retrieval; quantitative chemistry remains the most useful gap." },
+  { studentId: "s6", preferredSessionMinutes: 35, availableDays: ["Monday", "Wednesday", "Friday"], preferredMethods: ["Flashcards", "Dual-coded notes"], motivationStyle: "Prefers predictable routines and a visible checklist.", subjectEnjoyment: { physics: 3, chemistry: 3, biology: 2 }, confidence: { physics: 2, chemistry: 2, biology: 2 }, teacherCoachNote: "Build confidence through spaced retrieval, then apply ideas to one exam question." },
+  { studentId: "s7", preferredSessionMinutes: 40, availableDays: ["Tuesday", "Saturday", "Sunday"], preferredMethods: ["Exam questions", "Mind maps"], motivationStyle: "Works best with a choice between two useful tasks.", subjectEnjoyment: { physics: 3, chemistry: 4, biology: 3 }, confidence: { physics: 3, chemistry: 3, biology: 2 }, teacherCoachNote: "Use quantitative chemistry and homeostasis as focused next steps." },
+  { studentId: "s8", preferredSessionMinutes: 25, availableDays: ["Monday", "Thursday", "Sunday"], preferredMethods: ["Worked examples", "Flashcards"], motivationStyle: "Needs frequent feedback and benefits from seeing improvement in small steps.", subjectEnjoyment: { physics: 2, chemistry: 2, biology: 3 }, confidence: { physics: 1, chemistry: 1, biology: 2 }, teacherCoachNote: "Avoid long task lists. Start with core recall and build to one application question." },
+  { studentId: "s9", preferredSessionMinutes: 75, availableDays: ["Wednesday", "Friday", "Sunday"], preferredMethods: ["Past papers", "Teaching it back"], motivationStyle: "Self-motivated; appreciates ambitious, precise targets.", subjectEnjoyment: { physics: 4, chemistry: 4, biology: 5 }, confidence: { physics: 5, chemistry: 4, biology: 5 }, teacherCoachNote: "Use extension and synoptic questions; quantitative chemistry is strong but still the relative gap." },
+  { studentId: "s10", preferredSessionMinutes: 30, availableDays: ["Tuesday", "Thursday", "Saturday"], preferredMethods: ["Short notes", "Retrieval quizzes"], motivationStyle: "Responds to a practical, time-boxed plan.", subjectEnjoyment: { physics: 3, chemistry: 3, biology: 3 }, confidence: { physics: 2, chemistry: 2, biology: 2 }, teacherCoachNote: "Work from familiar examples toward calculation questions; keep the next action explicit." },
+];
+
+const subjectPrefix: Record<SubjectKey, string> = { physics: "Physics", chemistry: "Chemistry", biology: "Biology" };
+
+function clamp(value: number) { return Math.max(18, Math.min(98, Math.round(value))); }
+
+function recentSubjectScore(database: Database, studentId: string, subjectKey: SubjectKey): number {
+  const ids = new Set(database.assessments.filter((assessment) => assessment.subjectKey === subjectKey).map((assessment) => assessment.id));
+  const result = database.assessmentResults.filter((item) => item.studentId === studentId && ids.has(item.assessmentId)).sort((a, b) => b.id.localeCompare(a.id))[0];
+  return result?.score ?? 55;
+}
+
+function addTopicTests(database: Database) {
+  const existing = new Set(database.assessments.map((assessment) => assessment.id));
+  const dates = ["2026-01-16", "2026-02-13", "2026-03-13", "2026-04-17", "2026-05-15", "2026-06-12", "2026-07-03", "2026-07-15"];
+  paperTopics.forEach((topic, index) => {
+    const id = `tt-${topic.id}`;
+    if (!existing.has(id)) {
+      database.assessments.push({ id, title: `${subjectPrefix[topic.subjectKey]} ${topic.paper} topic test: ${topic.name}`, subjectKey: topic.subjectKey, date: dates[index % dates.length], maxScore: 30, assessmentType: "topic-test", paper: topic.paper, topicIds: [topic.id] });
+    }
+    database.students.forEach((student, studentIndex) => {
+      if (database.assessmentResults.some((result) => result.id === `tr-${student.id}-${topic.id}`)) return;
+      const base = recentSubjectScore(database, student.id, topic.subjectKey);
+      const variation = ((studentIndex * 7 + index * 11) % 17) - 8;
+      const focusPenalty = topic.id.includes("quant") || topic.id.includes("electricity") || topic.id.includes("homeostasis") ? -4 : 0;
+      const score = clamp(base + variation + focusPenalty);
+      database.assessmentResults.push({ id: `tr-${student.id}-${topic.id}`, assessmentId: id, studentId: student.id, score, topicScores: [{ topicId: topic.id, score }] });
+    });
+  });
+}
+
+function addHomeworkHistory(database: Database) {
+  const extra: Homework[] = [
+    { id: "h5", title: "Energy stores retrieval", subjectKey: "physics", topicIds: ["p-energy"], dueDate: "2026-05-06" },
+    { id: "h6", title: "Bonding vocabulary quiz", subjectKey: "chemistry", topicIds: ["c-bonding"], dueDate: "2026-05-27" },
+    { id: "h7", title: "Cell biology exam-practice set", subjectKey: "biology", topicIds: ["b-cells"], dueDate: "2026-06-05" },
+    { id: "h8", title: "Waves required-practical review", subjectKey: "physics", topicIds: ["p-waves"], dueDate: "2026-06-20" },
+    { id: "h9", title: "Organic chemistry retrieval", subjectKey: "chemistry", topicIds: ["c-organic"], dueDate: "2026-06-28" },
+    { id: "h10", title: "Inheritance flashcard check", subjectKey: "biology", topicIds: ["b-inheritance"], dueDate: "2026-07-08" },
+  ];
+  extra.forEach((item, homeworkIndex) => {
+    if (!database.homework.some((existing) => existing.id === item.id)) database.homework.push(item);
+    database.students.forEach((student, studentIndex) => {
+      if (database.homeworkAssignments.some((assignment) => assignment.homeworkId === item.id && assignment.studentId === student.id)) return;
+      const overdue = (studentIndex + homeworkIndex) % 9 === 0;
+      database.homeworkAssignments.push({ homeworkId: item.id, studentId: student.id, status: overdue ? "overdue" : "completed", completedAt: overdue ? undefined : item.dueDate });
+    });
+  });
+}
+
+export function enrichDemoDatabase(database: Database): Database {
+  const byId = new Map(paperTopics.map((topic) => [topic.id, topic]));
+  database.topics = paperTopics.map((topic) => ({ ...topic }));
+  database.assessments = database.assessments.map((assessment) => ({
+    ...assessment,
+    assessmentType: assessment.title.toLowerCase().includes("mock") ? "mock" : "paper",
+    paper: assessment.title.includes("Physics") || assessment.title.includes("Chemistry") || assessment.title.includes("Biology") ? (assessment.title.includes("summer") ? 2 : 1) : undefined,
+    topicIds: assessment.topicIds ?? database.assessmentResults.filter((result) => result.assessmentId === assessment.id).flatMap((result) => result.topicScores.map((score) => score.topicId)),
+  }));
+  database.assessmentResults = database.assessmentResults.map((result) => ({ ...result, topicScores: result.topicScores.filter((score) => byId.has(score.topicId)) }));
+  addTopicTests(database);
+  addHomeworkHistory(database);
+  database.learningProfiles = profiles.map((profile) => ({ ...profile }));
+  return database;
+}

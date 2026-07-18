@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiError } from "@/app/api/_shared";
-import { getClassInsights } from "@/services/progress";
+import { getTeacherClassCoachContext } from "@/services/progress";
 import { authorizeTeacherAction } from "@/services/action-access";
 
 export async function POST(request: Request) {
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     if (typeof body !== "object" || body === null) return NextResponse.json({ error: "A JSON body is required" }, { status: 400 });
     const input = body as Record<string, unknown>;
     authorizeTeacherAction(input.teacherKey, input.classId);
-    return NextResponse.json(await getClassInsights(input.classId as string));
+    return NextResponse.json(await getTeacherClassCoachContext(input.classId as string));
   } catch (error) {
     return apiError(error);
   }

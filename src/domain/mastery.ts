@@ -22,7 +22,7 @@ export function calculateTopicMastery(
     .sort((a, b) => b.date.localeCompare(a.date));
 
   if (evidence.length === 0) {
-    return { topicId: topic.id, topicName: topic.name, subjectKey: topic.subjectKey, score: 0, band: "Needs attention", evidenceCount: 0 };
+    return { topicId: topic.id, topicName: topic.name, subjectKey: topic.subjectKey, paper: topic.paper ?? 1, score: 0, band: "Needs attention", evidenceCount: 0 };
   }
 
   const weights = evidence.map((_, index) => Math.max(1, 4 - index));
@@ -33,6 +33,7 @@ export function calculateTopicMastery(
     topicId: topic.id,
     topicName: topic.name,
     subjectKey: topic.subjectKey,
+    paper: topic.paper ?? 1,
     score,
     band: masteryBand(score),
     evidenceCount: evidence.length,
