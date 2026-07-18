@@ -34,6 +34,8 @@ Replace the repository implementation with a relational adapter and transactions
 
 A future GPT Action or ChatGPT app uses the API contract in `openapi.yaml`. OAuth identifies the user; the API resolves allowed resources. A model can explain, compare and propose revision activities from returned facts, but cannot assert grades, submission status or identity not present in the response.
 
+For Build Week, `docs/gpt-action.md` and `docs/openapi-actions.yaml` describe a small, read-only Action gateway for fictional data. It accepts an opaque user-held key in each POST body, hashes it server-side, and permits only the student or class explicitly bound to that key. This makes an arbitrary ID supplied by a model insufficient for access. It is an inspectable demo boundary, not a replacement for OAuth, real identity, audit logging, or safeguarding controls.
+
 ## Security and privacy boundary
 
 This hackathon build is fictional and unauthenticated. It is not a production security model. A real system must ensure students see only themselves, subject teachers see assigned classes/subjects, form tutors receive approved summaries, and administrators control enrolment. It also needs consent, safeguarding review, audit logs, deletion workflows, retention limits and data minimisation. The model and arbitrary client IDs are never authorisation sources.

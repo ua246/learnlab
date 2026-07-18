@@ -82,7 +82,7 @@ npm run build
 
 ## Future ChatGPT integration
 
-The included OpenAPI document is a starting point for a GPT Action or ChatGPT app. In production, per-user OAuth identifies the caller and backend permissions derive which student/class records may be accessed. The central database remains authoritative. AI may explain retrieved evidence and generate revision suggestions; it must not invent progress or select an arbitrary student identity. Full boundaries are documented in `AGENTS.md` and `docs/architecture.md`.
+The included OpenAPI document is a starting point for a GPT Action or ChatGPT app. The optional [`docs/gpt-action.md`](docs/gpt-action.md) adds a read-only, key-scoped fictional-data demonstration gateway and its separate Action schema. [`docs/local-model.md`](docs/local-model.md) records the validated 6 GB VRAM local-model recommendation for a separate demo server. In production, per-user OAuth identifies the caller and backend permissions derive which student/class records may be accessed. The central database remains authoritative. AI may explain retrieved evidence and generate revision suggestions; it must not invent progress or select an arbitrary student identity. Full boundaries are documented in `AGENTS.md` and `docs/architecture.md`.
 
 ## Prototype limitations
 
