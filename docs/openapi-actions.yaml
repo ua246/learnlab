@@ -1,0 +1,58 @@
+openapi: 3.1.0
+info:
+  title: LearnLab Scoped GPT Action API
+  version: 0.1.0
+  description: >-
+    Read-only, fictional-data action gateway. Each request supplies an opaque access key.
+    The server, not ChatGPT, checks that the requested student or class ID belongs to that key.
+servers:
+  - url: https://YOUR_PUBLIC_HTTPS_DOMAIN
+paths:
+  /api/actions/student-progress:
+    post:
+      operationId: getMyStudentProgress
+      summary: Retrieve progress only for the student bound to the supplied student key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRequest'
+      responses:
+        '200': { description: Calculated fictional student progress }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/actions/teacher-class-insights:
+    post:
+      operationId: getMyTeacherClassInsights
+      summary: Retrieve insights only for a class bound to the supplied teacher key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherRequest'
+      responses:
+        '200': { description: Calculated fictional class insights }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  schemas:
+    StudentRequest:
+      type: object
+      required: [studentKey, studentId]
+      properties:
+        studentKey: { type: string, description: Opaque key issued for one fictional student. Never display it in the response. }
+        studentId: { type: string, example: s1 }
+    TeacherRequest:
+      type: object
+      required: [teacherKey, classId]
+      properties:
+        teacherKey: { type: string, description: Opaque key issued for a teacher's permitted fictional classes. Never display it in the response. }
+        classId: { type: string, example: c1 }
+    Error:
+      type: object
+      properties: { error: { type: string } }
+  responses:
+    Unauthorized: { description: Invalid access key, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Requested ID is outside the key scope, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
