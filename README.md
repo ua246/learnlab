@@ -84,6 +84,8 @@ npm run build
 
 The included OpenAPI document is a starting point for a GPT Action or ChatGPT app. The optional [`docs/gpt-action.md`](docs/gpt-action.md) adds a read-only, key-scoped fictional-data demonstration gateway and its separate Action schema. [`docs/local-model.md`](docs/local-model.md) records the validated 6 GB VRAM local-model recommendation for a separate demo server. In production, per-user OAuth identifies the caller and backend permissions derive which student/class records may be accessed. The central database remains authoritative. AI may explain retrieved evidence and generate revision suggestions; it must not invent progress or select an arbitrary student identity. Full boundaries are documented in `AGENTS.md` and `docs/architecture.md`.
 
+[`docs/gpt-science-coach.md`](docs/gpt-science-coach.md) is the ready-to-configure private Custom GPT pack for the LearnLab Science Coach, including its Socratic teaching contract, 25-minute session rhythm, capability settings, conversation starters and profile image. Use [`docs/gpt-science-coach-evaluation.md`](docs/gpt-science-coach-evaluation.md) to validate it only with fictional data. The real-data requirements remain explicitly separate in [`docs/gpt-real-data-roadmap.md`](docs/gpt-real-data-roadmap.md).
+
 ## Prototype limitations
 
 There is no real authentication, authorisation, database server, concurrent-write handling, audit trail, external school integration or OpenAI call. JSON mutations persist locally and are intended only for a single-process demonstration. All pupils and results are fictional. The interface and documentation demonstrate the intended direction, not production security or compliance.
