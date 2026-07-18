@@ -6,7 +6,7 @@ info:
     Read-only, fictional-data action gateway. Each request supplies an opaque access key.
     The server, not ChatGPT, checks that the requested student or class ID belongs to that key.
 servers:
-  - url: https://YOUR_PUBLIC_HTTPS_DOMAIN
+  - url: https://learnlabgpt.usairam.co.uk
 paths:
   /api/actions/student-progress:
     post:
