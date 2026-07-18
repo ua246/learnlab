@@ -87,3 +87,7 @@ The included OpenAPI document is a starting point for a GPT Action or ChatGPT ap
 ## Prototype limitations
 
 There is no real authentication, authorisation, database server, concurrent-write handling, audit trail, external school integration or OpenAI call. JSON mutations persist locally and are intended only for a single-process demonstration. All pupils and results are fictional. The interface and documentation demonstrate the intended direction, not production security or compliance.
+
+## Build Week privacy notice
+
+The public [`/privacy`](/privacy) page is the privacy notice for the time-limited LearnLab Science Coach demonstration. It states that the Action uses fictional, read-only data only and must not be used with real student or school information.
