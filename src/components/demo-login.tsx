@@ -8,12 +8,20 @@ export function DemoLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  function clearTutorTranscripts() {
+    for (let index = window.localStorage.length - 1; index >= 0; index -= 1) {
+      const key = window.localStorage.key(index);
+      if (key?.startsWith("learnlab:tutor:")) window.localStorage.removeItem(key);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true); setError("");
     const response = await fetch("/api/demo-login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
     const payload = await response.json() as { error?: string; redirectTo?: string };
     if (!response.ok || !payload.redirectTo) { setError(payload.error ?? "We could not start that demo session."); setLoading(false); return; }
+    clearTutorTranscripts();
     window.location.assign(payload.redirectTo);
   }
 
