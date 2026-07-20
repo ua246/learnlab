@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { progressRepository } from "@/data/repository";
-import { getStudentCoachContext } from "@/services/progress";
-import { buildTutorRecordContext, tutorSystemPrompt } from "./tutor-context";
+import { getStudentCoachContext, getTeacherTutorContext } from "@/services/progress";
+import { buildTeacherTutorRecordContext, buildTutorRecordContext, teacherTutorSystemPrompt, tutorSystemPrompt } from "./tutor-context";
 
 describe("tutor context", () => {
   it("uses separate-science evidence but excludes teacher-only notes and identifiers", async () => {
@@ -14,5 +14,14 @@ describe("tutor context", () => {
     expect(prompt).not.toContain("s1");
     expect(tutorSystemPrompt).toContain("Higher-tier AQA GCSE separate Biology, Chemistry and Physics");
     expect(tutorSystemPrompt).toContain("one precise question at a time");
+  });
+
+  it("gives the teacher assistant class evidence and respectful support guidance", async () => {
+    const context = await getTeacherTutorContext("t1", progressRepository);
+    const prompt = buildTeacherTutorRecordContext(context);
+    expect(prompt).toContain("Maya Patel");
+    expect(prompt).toContain("Teacher note:");
+    expect(teacherTutorSystemPrompt).toContain("specific assessment, topic or homework evidence");
+    expect(teacherTutorSystemPrompt).toContain("Do not use labels such as lazy, weak, at-risk or incapable");
   });
 });

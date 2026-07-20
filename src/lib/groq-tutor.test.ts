@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { GroqTutorError, requestGroqTutorReply } from "./groq-tutor";
+import { defaultTutorModel, GroqTutorError, requestGroqTutorReply } from "./groq-tutor";
 
 const originalKey = process.env.GROQ_API_KEY;
 afterEach(() => { process.env.GROQ_API_KEY = originalKey; });
@@ -13,8 +13,8 @@ describe("Groq tutor client", () => {
       return new Response(JSON.stringify({ choices: [{ message: { content: "Try calculating the resultant force first." } }] }), { status: 200 });
     };
     await expect(requestGroqTutorReply({ system: "locked", recordContext: "facts", history: [], message: "Help" }, fetcher as typeof fetch)).resolves.toBe("Try calculating the resultant force first.");
-    expect(request?.body).toContain('"model":"qwen/qwen3-32b"');
-    expect(request?.body).toContain('"max_tokens":650');
+    expect(request?.body).toContain(`"model":"${defaultTutorModel}"`);
+    expect(request?.body).toContain('"max_tokens":500');
   });
 
   it("does not expose an upstream failure to the learner", async () => {

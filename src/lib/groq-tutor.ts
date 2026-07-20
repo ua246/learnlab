@@ -2,6 +2,8 @@ export class GroqTutorError extends Error {}
 
 export type TutorMessage = { role: "user" | "assistant"; content: string };
 
+export const defaultTutorModel = "qwen/qwen3.6-27b";
+
 export async function requestGroqTutorReply(input: { system: string; recordContext: string; summary?: string; history: TutorMessage[]; message: string }, fetcher: typeof fetch = fetch) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new GroqTutorError("Tutor model is not configured.");
@@ -9,9 +11,9 @@ export async function requestGroqTutorReply(input: { system: string; recordConte
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "qwen/qwen3-32b",
+      model: process.env.TUTOR_MODEL || defaultTutorModel,
       temperature: 0.35,
-      max_tokens: 650,
+      max_tokens: 500,
       messages: [
         { role: "system", content: input.system },
         { role: "system", content: input.recordContext },

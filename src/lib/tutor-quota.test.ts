@@ -18,7 +18,7 @@ describe("tutor quotas", () => {
       requests.push(init ?? {});
       return new Response(JSON.stringify([{ result: 4 }, { result: 1 }]), { status: 200 });
     };
-    await expect(consumeTutorQuota("s1", fetcher as typeof fetch)).resolves.toMatchObject({ studentRemaining: 116, serviceRemaining: 746 });
+    await expect(consumeTutorQuota({ role: "student", principalId: "s1" }, fetcher as typeof fetch)).resolves.toMatchObject({ userRemaining: 36, serviceRemaining: 76 });
     expect(requests).toHaveLength(2);
     expect(requests[0]?.body).toContain("learnlab:tutor:student:s1:");
     expect(requests[0]?.body).not.toContain("GROQ_API_KEY");
@@ -27,7 +27,7 @@ describe("tutor quotas", () => {
   it("blocks before a provider call when the learner counter is over its daily limit", async () => {
     process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io";
     process.env.UPSTASH_REDIS_REST_TOKEN = "token";
-    const fetcher = async () => new Response(JSON.stringify([{ result: 121 }]), { status: 200 });
-    await expect(consumeTutorQuota("s1", fetcher as typeof fetch)).rejects.toBeInstanceOf(TutorQuotaError);
+    const fetcher = async () => new Response(JSON.stringify([{ result: 41 }]), { status: 200 });
+    await expect(consumeTutorQuota({ role: "student", principalId: "s1" }, fetcher as typeof fetch)).rejects.toBeInstanceOf(TutorQuotaError);
   });
 });

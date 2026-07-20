@@ -1,7 +1,7 @@
 export class TutorConfigurationError extends Error {}
 export class TutorQuotaError extends Error {
-  constructor(public readonly scope: "student" | "service") {
-    super(scope === "student" ? "You have reached today's 120-reply demo limit. Please try again tomorrow." : "LearnLab has reached today's shared demo limit. Please try again tomorrow.");
+  constructor(public readonly scope: "student" | "teacher" | "service") {
+    super(scope === "student" ? "You have reached today's 40-reply demo limit. Please try again tomorrow." : scope === "teacher" ? "You have reached today's 20-reply teacher-demo limit. Please try again tomorrow." : "LearnLab has reached today's shared demo limit. Please try again tomorrow.");
   }
 }
 
@@ -34,11 +34,12 @@ async function incrementDailyCounter(key: string, fetcher: Fetcher) {
   return count;
 }
 
-export async function consumeTutorQuota(studentId: string, fetcher: Fetcher = fetch) {
+export async function consumeTutorQuota(input: { role: "student" | "teacher"; principalId: string }, fetcher: Fetcher = fetch) {
   const day = utcDay();
-  const studentCount = await incrementDailyCounter(`learnlab:tutor:student:${studentId}:${day}`, fetcher);
-  if (studentCount > 120) throw new TutorQuotaError("student");
+  const perUserLimit = input.role === "student" ? 40 : 20;
+  const userCount = await incrementDailyCounter(`learnlab:tutor:${input.role}:${input.principalId}:${day}`, fetcher);
+  if (userCount > perUserLimit) throw new TutorQuotaError(input.role);
   const serviceCount = await incrementDailyCounter(`learnlab:tutor:service:${day}`, fetcher);
-  if (serviceCount > 750) throw new TutorQuotaError("service");
-  return { studentRemaining: Math.max(0, 120 - studentCount), serviceRemaining: Math.max(0, 750 - serviceCount) };
+  if (serviceCount > 80) throw new TutorQuotaError("service");
+  return { userRemaining: Math.max(0, perUserLimit - userCount), serviceRemaining: Math.max(0, 80 - serviceCount) };
 }

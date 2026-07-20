@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   if (!history) return NextResponse.json({ error: "history must contain at most 12 valid tutor turns." }, { status: 400 });
 
   try {
-    const [coachContext] = await Promise.all([getStudentCoachContext(session.studentId), consumeTutorQuota(session.studentId)]);
+    const [coachContext] = await Promise.all([getStudentCoachContext(session.studentId), consumeTutorQuota({ role: "student", principalId: session.studentId })]);
     const reply = await requestGroqTutorReply({
       system: tutorSystemPrompt,
       recordContext: buildTutorRecordContext(coachContext, coachContext.learningProfile),

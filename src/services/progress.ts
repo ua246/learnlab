@@ -200,6 +200,13 @@ export async function getTeacherClassCoachContext(classId: string, repository: P
   return { ...insights, learningProfiles: db.learningProfiles.filter((profile) => studentIds.has(profile.studentId)) };
 }
 
+export async function getTeacherTutorContext(teacherId: string, repository: ProgressRepository = progressRepository) {
+  const database = await repository.getDatabase();
+  const classItem = database.classes.find((item) => item.teacherId === teacherId);
+  if (!classItem) throw new NotFoundError("Teacher class not found");
+  return getTeacherClassCoachContext(classItem.id, repository);
+}
+
 export async function getClassStudents(classId: string, repository: ProgressRepository = progressRepository) {
   const insights = await getClassInsights(classId, repository);
   return insights.students;
@@ -255,4 +262,5 @@ export async function patchHomework(
 export type StudentProgressView = Awaited<ReturnType<typeof getStudentProgress>>;
 export type TeacherStudentRecordView = Awaited<ReturnType<typeof getTeacherStudentRecord>>;
 export type ClassInsightsView = Awaited<ReturnType<typeof getClassInsights>>;
+export type TeacherClassCoachContext = Awaited<ReturnType<typeof getTeacherClassCoachContext>>;
 export type { TopicMastery };

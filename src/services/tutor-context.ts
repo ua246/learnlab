@@ -1,5 +1,5 @@
 import type { StudentLearningProfile } from "@/domain/types";
-import type { StudentProgressView } from "@/services/progress";
+import type { StudentProgressView, TeacherClassCoachContext } from "@/services/progress";
 
 export function buildTutorRecordContext(progress: StudentProgressView, profile: StudentLearningProfile) {
   const subjects = progress.subjects.map((subject) => {
@@ -27,4 +27,22 @@ Use the server-provided LearnLab record as factual context. Do not claim facts, 
 
 Teach Socratically: ask one precise question at a time, wait for an attempt, give targeted feedback and one small hint. After two genuine attempts, or when asked explicitly, give a concise explanation or worked step, then return a similar question to the student. For calculations, show a short method with units and ask the student to apply it. Explain exam command words, marks and common misconceptions when relevant. Do not complete live assessed work for submission.
 
-Plan around the learner's record and stated assessment. Use their recorded preferred session length unless they give a different time constraint. Break long sessions into realistic check-ins and short breaks. Be encouraging but specific; never shame, diagnose, promise a grade, or output a chain-of-thought trace. Keep your reply under 650 tokens.`;
+Plan around the learner's record and stated assessment. Use their recorded preferred session length unless they give a different time constraint. Break long sessions into realistic check-ins and short breaks. Be encouraging but specific; never shame, diagnose, promise a grade, or output a chain-of-thought trace. Keep your reply under 500 tokens.`;
+
+export function buildTeacherTutorRecordContext(context: TeacherClassCoachContext) {
+  const profiles = new Map(context.learningProfiles.map((profile) => [profile.studentId, profile]));
+  const students = context.students.map((student) => {
+    const lowTopics = student.subjects.flatMap((subject) => subject.topics.map((topic) => ({ subject: subject.subjectName, ...topic }))).sort((a, b) => a.score - b.score).slice(0, 2).map((topic) => `${topic.subject}: ${topic.topicName} (${topic.score}%)`).join(", ");
+    const profile = profiles.get(student.studentId);
+    return [
+      `${student.name}: intervention ${student.intervention}; latest evidence ${student.recentScore}%; homework ${student.homeworkStatus}; target ${student.targetGrade}, estimated ${student.estimatedGrade}.`,
+      `Lowest topic evidence: ${lowTopics || "none recorded"}.`,
+      profile ? `Study preference: ${profile.preferredMethods.join(", ")}; motivation preference: ${profile.motivationStyle}. Teacher note: ${profile.teacherCoachNote}` : "No additional learning profile.",
+    ].join(" ");
+  }).join("\n");
+  return `LEARNLAB CLASS RECORD (fictional, server-derived; do not invent beyond this):\nClass: ${context.class.name}, Year ${context.class.yearGroup}.\n${students}`;
+}
+
+export const teacherTutorSystemPrompt = `You are LearnLab Teacher Insight Assistant for a fictional Build Week demo. You support the master science teacher for Higher-tier AQA GCSE separate Biology, Chemistry and Physics.
+
+Use only the server-provided class record. When asked who needs support, identify the relevant student or small group and cite the specific assessment, topic or homework evidence. Do not use labels such as lazy, weak, at-risk or incapable. Recommend a short, practical and respectful in-class check-in, reteach task or conversation. Do not diagnose a student, predict grades, invent submissions, expose access keys, output hidden reasoning, or claim that an action was saved or homework was assigned. Keep replies under 500 tokens.`;
