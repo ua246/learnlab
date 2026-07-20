@@ -180,6 +180,25 @@ export async function getClassInsights(classId: string, repository: ProgressRepo
   }));
   const completed = db.homeworkAssignments.filter((item) => studentIds.includes(item.studentId) && item.status === "completed").length;
   const totalAssignments = db.homeworkAssignments.filter((item) => studentIds.includes(item.studentId)).length;
+  const homeworkAssignments = db.homeworkAssignments.filter((item) => studentIds.includes(item.studentId));
+  const priorityStudents = progress
+    .map((item) => {
+      const topic = item.recommended[0];
+      return {
+        studentId: item.student.id,
+        name: item.student.name,
+        intervention: item.intervention,
+        outstandingCount: item.homework.filter((homework) => homework.status !== "completed").length,
+        lowestTopic: topic ? { subjectKey: topic.subjectKey, name: topic.topicName, score: topic.score } : undefined,
+      };
+    })
+    .sort((left, right) => (right.intervention === "Priority" ? 1 : 0) - (left.intervention === "Priority" ? 1 : 0) || (left.lowestTopic?.score ?? 100) - (right.lowestTopic?.score ?? 100))
+    .slice(0, 4);
+  const latestAssessments = db.subjects.map((subject) => {
+    const assessment = db.assessments.filter((item) => item.subjectKey === subject.key).sort((left, right) => right.date.localeCompare(left.date))[0];
+    const scores = assessment ? db.assessmentResults.filter((result) => result.assessmentId === assessment.id && studentIds.includes(result.studentId)).map((result) => result.score) : [];
+    return { subjectKey: subject.key, subjectName: subject.name, title: assessment?.title ?? "No assessment", date: assessment?.date ?? "", averageScore: average(scores), studentCount: scores.length };
+  });
   return {
     class: { id: classItem.id, name: classItem.name, yearGroup: classItem.yearGroup },
     metrics: {
@@ -187,10 +206,15 @@ export async function getClassInsights(classId: string, repository: ProgressRepo
       classAverage: average(rows.map((row) => row.recentScore)),
       homeworkCompletionRate: totalAssignments ? Math.round((completed / totalAssignments) * 100) : 0,
       belowTarget: rows.filter((row) => row.estimatedGrade < row.targetGrade).length,
+      overdueHomework: homeworkAssignments.filter((item) => item.status === "overdue").length,
+      outstandingHomework: homeworkAssignments.filter((item) => item.status !== "completed").length,
+      priorityStudents: rows.filter((row) => row.intervention === "Priority").length,
     },
     subjectPerformance,
     topicHeatmap,
     students: rows,
+    priorityStudents,
+    latestAssessments,
   };
 }
 
@@ -202,9 +226,37 @@ export async function getTeacherClassCoachContext(classId: string, repository: P
 
 export async function getTeacherTutorContext(teacherId: string, repository: ProgressRepository = progressRepository) {
   const database = await repository.getDatabase();
-  const classItem = database.classes.find((item) => item.teacherId === teacherId);
+  const teacher = database.teachers.find((item) => item.id === teacherId);
+  if (!teacher) throw new NotFoundError("Teacher not found");
+  const classItem = database.classes.find((item) => item.teacherId === teacherId) ?? database.classes[0];
   if (!classItem) throw new NotFoundError("Teacher class not found");
-  return getTeacherClassCoachContext(classItem.id, repository);
+  const context = await getTeacherClassCoachContext(classItem.id, repository);
+  const allowedSubjects = new Set(teacher.subjectKeys);
+  const students = context.students.map((student) => {
+    const subjects = student.subjects.filter((subject) => allowedSubjects.has(subject.subjectKey));
+    return {
+      ...student,
+      subjects,
+      targetGrade: Math.round(average(subjects.map((subject) => subject.targetGrade))),
+      estimatedGrade: Math.round(average(subjects.map((subject) => subject.estimatedGrade))),
+      recentScore: average(subjects.map((subject) => subject.averageScore)),
+    };
+  });
+  return {
+    ...context,
+    metrics: {
+      ...context.metrics,
+      belowTarget: students.filter((student) => student.estimatedGrade < student.targetGrade).length,
+      priorityStudents: students.filter((student) => student.intervention === "Priority").length,
+    },
+    subjectPerformance: context.subjectPerformance.filter((subject) => allowedSubjects.has(subject.subjectKey)),
+    topicHeatmap: context.topicHeatmap.filter((topic) => allowedSubjects.has(topic.subjectKey)),
+    students,
+    priorityStudents: context.priorityStudents.filter((student) => !student.lowestTopic || allowedSubjects.has(student.lowestTopic.subjectKey)),
+    latestAssessments: context.latestAssessments.filter((assessment) => allowedSubjects.has(assessment.subjectKey)),
+    learningProfiles: context.learningProfiles.filter((profile) => students.some((student) => student.studentId === profile.studentId)).map((profile) => ({ ...profile, teacherCoachNote: "" })),
+    allowedSubjects: teacher.subjectKeys,
+  };
 }
 
 export async function getParentOverview(studentId: string, repository: ProgressRepository = progressRepository) {

@@ -1,6 +1,8 @@
 {
   "users": [
     {"id":"u-t1","name":"Ms Priya Shah","role":"teacher"},
+    {"id":"u-t2","name":"Dr Hannah Lewis","role":"teacher"},
+    {"id":"u-t3","name":"Mr Daniel Okoye","role":"teacher"},
     {"id":"u-s1","name":"Maya Patel","role":"student"},
     {"id":"u-s2","name":"Leo Thompson","role":"student"},
     {"id":"u-s3","name":"Aisha Khan","role":"student"},
@@ -19,7 +21,7 @@
     {"id":"s7","userId":"u-s7","yearGroup":11},{"id":"s8","userId":"u-s8","yearGroup":11},
     {"id":"s9","userId":"u-s9","yearGroup":11},{"id":"s10","userId":"u-s10","yearGroup":11}
   ],
-  "teachers": [{"id":"t1","userId":"u-t1","subjectKeys":["physics","chemistry","biology"]}],
+  "teachers": [{"id":"t1","userId":"u-t1","subjectKeys":["chemistry"]},{"id":"t2","userId":"u-t2","subjectKeys":["biology"]},{"id":"t3","userId":"u-t3","subjectKeys":["physics"]}],
   "classes": [{"id":"c1","name":"11S/Sc1","yearGroup":11,"teacherId":"t1"}],
   "classMemberships": [
     {"classId":"c1","studentId":"s1"},{"classId":"c1","studentId":"s2"},{"classId":"c1","studentId":"s3"},{"classId":"c1","studentId":"s4"},{"classId":"c1","studentId":"s5"},

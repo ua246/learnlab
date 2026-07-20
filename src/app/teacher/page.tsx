@@ -6,5 +6,5 @@ import { redirect } from "next/navigation";
 export default async function TeacherPage() {
   const session = readDemoSession((await cookies()).get(cookieName)?.value);
   if (session?.role !== "teacher") redirect("/");
-  return <TeacherDashboard />;
+  return <TeacherDashboard teacherId={session.teacherId} teacherName={session.displayName} allowedSubjects={session.subjectKeys} />;
 }

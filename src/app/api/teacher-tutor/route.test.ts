@@ -20,7 +20,7 @@ describe("teacher tutor route session boundary", () => {
 
   it("derives the teacher class server-side instead of accepting one from the browser", async () => {
     process.env.TUTOR_SESSION_SECRET = "test-secret";
-    const teacherSession = createDemoSession({ role: "teacher", teacherId: "t1", displayName: "Ms Priya Shah" });
+    const teacherSession = createDemoSession({ role: "teacher", teacherId: "t1", displayName: "Ms Priya Shah", subjectKeys: ["chemistry"] });
     const response = await POST(requestWithSession(teacherSession, { classId: "other-class", message: "Who needs help?", history: [] }));
     expect(response.status).toBe(503);
   });
