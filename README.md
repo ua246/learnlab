@@ -70,7 +70,7 @@ src/services/          dashboard view models and use cases
 
 ## Data and calculations
 
-`data/seed.json` is the prototype system of record. It contains ten fictional pupils in one class with stable targets, assessments, topic scores and homework. `ProgressRepository` isolates storage so PostgreSQL can replace JSON later. Mastery and recommendations are deterministic TypeScript calculations; no AI is used.
+`data/seed.json` is the prototype system of record. It contains ten fictional pupils in one class with stable targets, assessments, topic scores and homework. The repository enriches it with deterministic Year 10 Paper 1-led history and separate exam-skill observations, so Year 10 evidence never alters live Year 11 mastery. `ProgressRepository` isolates storage so PostgreSQL can replace JSON later. Mastery and recommendations are deterministic TypeScript calculations; no AI is used.
 
 ## Quality commands
 

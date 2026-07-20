@@ -1,4 +1,4 @@
-import type { Database, Homework, StudentLearningProfile, SubjectKey, Topic } from "@/domain/types";
+import type { AcademicYearRecord, Database, ExamSkillKey, ExamSkillObservation, ExamSkillStatus, Homework, StudentLearningProfile, SubjectKey, Topic } from "@/domain/types";
 
 const paperTopics: Array<Pick<Topic, "id" | "subjectKey" | "name" | "paper">> = [
   { id: "p-energy", subjectKey: "physics", paper: 1, name: "Energy" },
@@ -40,6 +40,11 @@ const profiles: StudentLearningProfile[] = [
 ];
 
 const subjectPrefix: Record<SubjectKey, string> = { physics: "Physics", chemistry: "Chemistry", biology: "Biology" };
+const year10Topics: Record<SubjectKey, { paper1: string[]; paper2: string[] }> = {
+  physics: { paper1: ["Energy", "Electricity", "Particle model", "Atomic structure"], paper2: ["Forces introduction"] },
+  chemistry: { paper1: ["Atomic structure", "Bonding", "Quantitative chemistry", "Chemical changes"], paper2: ["Rates of reaction introduction"] },
+  biology: { paper1: ["Cell biology", "Organisation", "Infection and response", "Bioenergetics"], paper2: ["Homeostasis introduction"] },
+};
 
 function clamp(value: number) { return Math.max(18, Math.min(98, Math.round(value))); }
 
@@ -47,6 +52,57 @@ function recentSubjectScore(database: Database, studentId: string, subjectKey: S
   const ids = new Set(database.assessments.filter((assessment) => assessment.subjectKey === subjectKey).map((assessment) => assessment.id));
   const result = database.assessmentResults.filter((item) => item.studentId === studentId && ids.has(item.assessmentId)).sort((a, b) => b.id.localeCompare(a.id))[0];
   return result?.score ?? 55;
+}
+
+function statusFor(score: number): ExamSkillStatus {
+  return score >= 70 ? "Secure" : score >= 50 ? "Developing" : "Needs practice";
+}
+
+function year11SubjectScore(database: Database, studentId: string, subjectKey: SubjectKey): number {
+  const assessments = database.assessments.filter((assessment) => assessment.subjectKey === subjectKey);
+  const dates = new Map(assessments.map((assessment) => [assessment.id, assessment.date]));
+  return database.assessmentResults
+    .filter((result) => result.studentId === studentId && dates.has(result.assessmentId))
+    .sort((left, right) => (dates.get(right.assessmentId) ?? "").localeCompare(dates.get(left.assessmentId) ?? ""))[0]?.score ?? 55;
+}
+
+function buildYear10Records(database: Database): AcademicYearRecord[] {
+  return database.students.map((student, studentIndex) => ({
+    studentId: student.id,
+    academicYear: "2024-2025",
+    yearGroup: 10,
+    subjects: (Object.keys(subjectPrefix) as SubjectKey[]).map((subjectKey, subjectIndex) => {
+      const year11Score = year11SubjectScore(database, student.id, subjectKey);
+      const endOfYearScore = clamp(year11Score - 7 - ((studentIndex + subjectIndex) % 4));
+      const topics = year10Topics[subjectKey];
+      const assessmentScores = [clamp(endOfYearScore - 9), clamp(endOfYearScore - 4), endOfYearScore];
+      return {
+        subjectKey,
+        endOfYearScore,
+        assessments: [
+          { id: `y10-${student.id}-${subjectKey}-autumn`, title: `${subjectPrefix[subjectKey]} Year 10 Paper 1 foundations`, subjectKey, date: "2024-10-18", score: assessmentScores[0], paperFocus: "Paper 1" as const, topicNames: topics.paper1.slice(0, 2) },
+          { id: `y10-${student.id}-${subjectKey}-spring`, title: `${subjectPrefix[subjectKey]} Year 10 Paper 1 topic check`, subjectKey, date: "2025-02-14", score: assessmentScores[1], paperFocus: "Paper 1" as const, topicNames: topics.paper1.slice(2) },
+          { id: `y10-${student.id}-${subjectKey}-summer`, title: `${subjectPrefix[subjectKey]} Year 10 summer review`, subjectKey, date: "2025-06-20", score: assessmentScores[2], paperFocus: "Paper 2 introduction" as const, topicNames: [...topics.paper1.slice(0, 2), ...topics.paper2] },
+        ],
+      };
+    }),
+  }));
+}
+
+function buildExamSkillObservations(database: Database, year10Records: AcademicYearRecord[]): ExamSkillObservation[] {
+  const skills: Array<{ subjectKey: SubjectKey; skillKey: ExamSkillKey; label: string }> = [
+    { subjectKey: "physics", skillKey: "calculation-working", label: "calculation setup and working" },
+    { subjectKey: "chemistry", skillKey: "units-and-equations", label: "units and equation use" },
+    { subjectKey: "biology", skillKey: "written-response-structure", label: "written-answer structure" },
+  ];
+  return database.students.flatMap((student) => skills.flatMap(({ subjectKey, skillKey, label }) => {
+    const year10Score = year10Records.find((record) => record.studentId === student.id)?.subjects.find((subject) => subject.subjectKey === subjectKey)?.endOfYearScore ?? 0;
+    const year11Score = year11SubjectScore(database, student.id, subjectKey);
+    return [
+      { id: `skill-y10-${student.id}-${skillKey}`, studentId: student.id, academicYear: "2024-2025" as const, date: "2025-06-20", subjectKey, skillKey, status: statusFor(year10Score), source: "assessment" as const, evidence: `Year 10 summer review: ${year10Score}% in ${label}.`, visibility: "student-parent-teacher" as const },
+      { id: `skill-y11-${student.id}-${skillKey}`, studentId: student.id, academicYear: "2025-2026" as const, date: "2026-06-27", subjectKey, skillKey, status: statusFor(year11Score), source: "assessment" as const, evidence: `Year 11 recent assessment evidence: ${year11Score}% in ${label}.`, visibility: "student-parent-teacher" as const },
+    ];
+  }));
 }
 
 function addTopicTests(database: Database) {
@@ -100,5 +156,7 @@ export function enrichDemoDatabase(database: Database): Database {
   addTopicTests(database);
   addHomeworkHistory(database);
   database.learningProfiles = profiles.map((profile) => ({ ...profile }));
+  database.academicYearRecords = buildYear10Records(database);
+  database.examSkillObservations = buildExamSkillObservations(database, database.academicYearRecords);
   return database;
 }

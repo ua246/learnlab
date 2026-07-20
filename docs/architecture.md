@@ -20,6 +20,8 @@ The UI never imports seed data. Route handlers translate HTTP into service calls
 
 Users carry a role and connect to student or teacher profiles. Classes and memberships model enrolment. Subjects own specification topics. Targets are per student and subject. Assessments own dated topic-linked results; homework is separated from per-student assignment status. Topic mastery is derived at read time, making assessment evidence the durable fact.
 
+The fictional dataset also carries a separate Year 10 academic record for each learner. It contains Paper 1-led subject assessments, a small early-Paper-2 element, and structured exam-skill observations. These records are intentionally separate from live Year 11 mastery calculations. Services calculate a factual Year 10-to-Year 11 comparison and provide only the relevant subject history to a subject teacher or tutor context.
+
 Mastery gives recent evidence more weight, returns 0–100, and maps to Secure (70+), Developing (45–69), or Needs attention (below 45). Estimated grades use fixed prototype boundaries. Recommendations rank low mastery, with an additional priority weight when a topic appears in incomplete homework.
 
 ## API and client data flow
