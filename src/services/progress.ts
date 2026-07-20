@@ -3,6 +3,7 @@ import { calculateTopicMastery, estimateGrade } from "@/domain/mastery";
 import type {
   AssessmentResult,
   Database,
+  ExamSkillStatus,
   HomeworkStatus,
   InterventionStatus,
   SubjectKey,
@@ -56,6 +57,31 @@ function intervention(subjects: SubjectProgress[], overdueCount: number): Interv
   if (largestGap >= 2 || overdueCount >= 2) return "Priority";
   if (largestGap >= 1 || overdueCount === 1) return "Watch";
   return "On track";
+}
+
+function skillLevel(status: ExamSkillStatus): number {
+  return status === "Secure" ? 2 : status === "Developing" ? 1 : 0;
+}
+
+function buildLearningHistory(database: Database, studentId: string, currentSubjects: SubjectProgress[], includeTeacherOnly = false) {
+  const year10 = database.academicYearRecords.find((record) => record.studentId === studentId && record.academicYear === "2024-2025");
+  const subjectGrowth = currentSubjects.map((subject) => {
+    const year10Score = year10?.subjects.find((item) => item.subjectKey === subject.subjectKey)?.endOfYearScore ?? 0;
+    return { subjectKey: subject.subjectKey, subjectName: subject.subjectName, year10Score, year11Score: subject.averageScore, change: subject.averageScore - year10Score };
+  });
+  const visibleSkills = database.examSkillObservations.filter((item) => item.studentId === studentId && (includeTeacherOnly || item.visibility === "student-parent-teacher"));
+  const skillGrowth = visibleSkills.filter((item) => item.academicYear === "2025-2026").map((current) => {
+    const previous = visibleSkills.find((item) => item.academicYear === "2024-2025" && item.subjectKey === current.subjectKey && item.skillKey === current.skillKey);
+    return { subjectKey: current.subjectKey, skillKey: current.skillKey, year10Status: previous?.status, year11Status: current.status, trend: previous ? skillLevel(current.status) - skillLevel(previous.status) : 0, evidence: current.evidence };
+  });
+  const strongestGrowth = [...subjectGrowth].sort((left, right) => right.change - left.change)[0];
+  const continuingFocus = [...subjectGrowth].sort((left, right) => left.year11Score - right.year11Score)[0];
+  return {
+    academicYears: [...(year10 ? [{ academicYear: year10.academicYear, yearGroup: year10.yearGroup, subjects: year10.subjects }] : []), { academicYear: "2025-2026" as const, yearGroup: 11 as const, subjects: currentSubjects.map((subject) => ({ subjectKey: subject.subjectKey, endOfYearScore: subject.averageScore, assessments: [] })) }],
+    subjectGrowth,
+    skillGrowth,
+    summary: strongestGrowth && continuingFocus ? `Since Year 10, the clearest score growth is in ${strongestGrowth.subjectName} (${strongestGrowth.year10Score}% to ${strongestGrowth.year11Score}%). The most useful current focus is ${continuingFocus.subjectName} (${continuingFocus.year11Score}% recent evidence).` : "There is not yet enough multi-year evidence to summarise progress.",
+  };
 }
 
 export async function listStudents(repository: ProgressRepository = progressRepository) {
@@ -112,6 +138,7 @@ export async function getStudentProgress(studentId: string, repository: Progress
     homework,
     recommended,
     intervention: intervention(subjects, overdueCount),
+    learningHistory: buildLearningHistory(db, studentId, subjects),
   };
 }
 
@@ -221,7 +248,11 @@ export async function getClassInsights(classId: string, repository: ProgressRepo
 export async function getTeacherClassCoachContext(classId: string, repository: ProgressRepository = progressRepository) {
   const [insights, db] = await Promise.all([getClassInsights(classId, repository), repository.getDatabase()]);
   const studentIds = new Set(insights.students.map((student) => student.studentId));
-  return { ...insights, learningProfiles: db.learningProfiles.filter((profile) => studentIds.has(profile.studentId)) };
+  return {
+    ...insights,
+    learningProfiles: db.learningProfiles.filter((profile) => studentIds.has(profile.studentId)),
+    longitudinalRecords: insights.students.map((student) => ({ studentId: student.studentId, history: buildLearningHistory(db, student.studentId, student.subjects, true) })),
+  };
 }
 
 export async function getTeacherTutorContext(teacherId: string, repository: ProgressRepository = progressRepository) {
@@ -255,6 +286,15 @@ export async function getTeacherTutorContext(teacherId: string, repository: Prog
     priorityStudents: context.priorityStudents.filter((student) => !student.lowestTopic || allowedSubjects.has(student.lowestTopic.subjectKey)),
     latestAssessments: context.latestAssessments.filter((assessment) => allowedSubjects.has(assessment.subjectKey)),
     learningProfiles: context.learningProfiles.filter((profile) => students.some((student) => student.studentId === profile.studentId)).map((profile) => ({ ...profile, teacherCoachNote: "" })),
+    longitudinalRecords: context.longitudinalRecords.map((record) => ({
+      ...record,
+      history: {
+        ...record.history,
+        academicYears: record.history.academicYears.map((year) => ({ ...year, subjects: year.subjects.filter((subject) => allowedSubjects.has(subject.subjectKey)) })),
+        subjectGrowth: record.history.subjectGrowth.filter((subject) => allowedSubjects.has(subject.subjectKey)),
+        skillGrowth: record.history.skillGrowth.filter((skill) => allowedSubjects.has(skill.subjectKey)),
+      },
+    })),
     allowedSubjects: teacher.subjectKeys,
   };
 }

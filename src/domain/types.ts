@@ -2,6 +2,9 @@ export type SubjectKey = "physics" | "chemistry" | "biology";
 export type MasteryBand = "Secure" | "Developing" | "Needs attention";
 export type HomeworkStatus = "completed" | "due" | "overdue";
 export type InterventionStatus = "On track" | "Watch" | "Priority";
+export type AcademicYear = "2024-2025" | "2025-2026";
+export type ExamSkillKey = "calculation-working" | "units-and-equations" | "written-response-structure" | "command-words" | "time-management" | "checking-answers";
+export type ExamSkillStatus = "Needs practice" | "Developing" | "Secure";
 
 export interface User {
   id: string;
@@ -96,6 +99,42 @@ export interface StudentLearningProfile {
   teacherCoachNote: string;
 }
 
+export interface HistoricalAssessment {
+  id: string;
+  title: string;
+  subjectKey: SubjectKey;
+  date: string;
+  score: number;
+  paperFocus: "Paper 1" | "Paper 2 introduction";
+  topicNames: string[];
+}
+
+export interface HistoricalSubjectRecord {
+  subjectKey: SubjectKey;
+  endOfYearScore: number;
+  assessments: HistoricalAssessment[];
+}
+
+export interface AcademicYearRecord {
+  studentId: string;
+  academicYear: AcademicYear;
+  yearGroup: 10 | 11;
+  subjects: HistoricalSubjectRecord[];
+}
+
+export interface ExamSkillObservation {
+  id: string;
+  studentId: string;
+  academicYear: AcademicYear;
+  date: string;
+  subjectKey: SubjectKey;
+  skillKey: ExamSkillKey;
+  status: ExamSkillStatus;
+  source: "assessment";
+  evidence: string;
+  visibility: "student-parent-teacher" | "teacher-only";
+}
+
 export interface Database {
   users: User[];
   students: Student[];
@@ -110,6 +149,8 @@ export interface Database {
   homework: Homework[];
   homeworkAssignments: HomeworkAssignment[];
   learningProfiles: StudentLearningProfile[];
+  academicYearRecords: AcademicYearRecord[];
+  examSkillObservations: ExamSkillObservation[];
 }
 
 export interface TopicMastery {
