@@ -4,6 +4,10 @@ export type TutorMessage = { role: "user" | "assistant"; content: string };
 
 export const defaultTutorModel = "qwen/qwen3.6-27b";
 
+function finalAnswer(content: string) {
+  return content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
 export async function requestGroqTutorReply(input: { system: string; recordContext: string; summary?: string; history: TutorMessage[]; message: string }, fetcher: typeof fetch = fetch) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new GroqTutorError("Tutor model is not configured.");
@@ -14,6 +18,8 @@ export async function requestGroqTutorReply(input: { system: string; recordConte
       model: process.env.TUTOR_MODEL || defaultTutorModel,
       temperature: 0.35,
       max_tokens: 500,
+      reasoning_effort: "none",
+      reasoning_format: "hidden",
       messages: [
         { role: "system", content: input.system },
         { role: "system", content: input.recordContext },
@@ -27,6 +33,7 @@ export async function requestGroqTutorReply(input: { system: string; recordConte
   const content = payload && typeof payload === "object"
     ? (payload as { choices?: Array<{ message?: { content?: unknown } }> }).choices?.[0]?.message?.content
     : undefined;
-  if (!response.ok || typeof content !== "string" || !content.trim()) throw new GroqTutorError("Tutor model is temporarily unavailable.");
-  return content.trim();
+  const answer = typeof content === "string" ? finalAnswer(content) : "";
+  if (!response.ok || !answer) throw new GroqTutorError("Tutor model is temporarily unavailable.");
+  return answer;
 }

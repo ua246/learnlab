@@ -15,11 +15,19 @@ describe("Groq tutor client", () => {
     await expect(requestGroqTutorReply({ system: "locked", recordContext: "facts", history: [], message: "Help" }, fetcher as typeof fetch)).resolves.toBe("Try calculating the resultant force first.");
     expect(request?.body).toContain(`"model":"${defaultTutorModel}"`);
     expect(request?.body).toContain('"max_tokens":500');
+    expect(request?.body).toContain('"reasoning_effort":"none"');
+    expect(request?.body).toContain('"reasoning_format":"hidden"');
   });
 
   it("does not expose an upstream failure to the learner", async () => {
     process.env.GROQ_API_KEY = "test-key";
     const fetcher = async () => new Response(JSON.stringify({ error: { message: "upstream detail" } }), { status: 429 });
     await expect(requestGroqTutorReply({ system: "locked", recordContext: "facts", history: [], message: "Help" }, fetcher as typeof fetch)).rejects.toBeInstanceOf(GroqTutorError);
+  });
+
+  it("removes raw thinking text if a provider returns it despite the hidden setting", async () => {
+    process.env.GROQ_API_KEY = "test-key";
+    const fetcher = async () => new Response(JSON.stringify({ choices: [{ message: { content: "<think>private plan</think>Ask: what is the unit of power?" } }] }), { status: 200 });
+    await expect(requestGroqTutorReply({ system: "locked", recordContext: "facts", history: [], message: "Help" }, fetcher as typeof fetch)).resolves.toBe("Ask: what is the unit of power?");
   });
 });
