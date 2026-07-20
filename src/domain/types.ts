@@ -135,6 +135,22 @@ export interface ExamSkillObservation {
   visibility: "student-parent-teacher" | "teacher-only";
 }
 
+export interface StudySessionSummary {
+  id: string;
+  studentId: string;
+  subjectKey: SubjectKey;
+  topic: string;
+  practised: string;
+  misconception: string;
+  evidenceOfUnderstanding: string;
+  nextStep: string;
+  confidence: "low" | "medium" | "high";
+  completed: boolean;
+  source: "dashboard" | "custom-gpt";
+  confirmedByStudent: true;
+  createdAt: string;
+}
+
 export interface Database {
   users: User[];
   students: Student[];
@@ -151,6 +167,7 @@ export interface Database {
   learningProfiles: StudentLearningProfile[];
   academicYearRecords: AcademicYearRecord[];
   examSkillObservations: ExamSkillObservation[];
+  studySessionSummaries: StudySessionSummary[];
 }
 
 export interface TopicMastery {

@@ -12,11 +12,12 @@ describe("Groq tutor client", () => {
       request = init;
       return new Response(JSON.stringify({ choices: [{ message: { content: "Try calculating the resultant force first." } }] }), { status: 200 });
     };
-    await expect(requestGroqTutorReply({ system: "locked", recordContext: "facts", history: [], message: "Help" }, fetcher as typeof fetch)).resolves.toBe("Try calculating the resultant force first.");
+    await expect(requestGroqTutorReply({ system: "locked", recordContext: "facts", guidance: "Answer the newest question directly.", history: [], message: "Help" }, fetcher as typeof fetch)).resolves.toBe("Try calculating the resultant force first.");
     expect(request?.body).toContain(`"model":"${defaultTutorModel}"`);
     expect(request?.body).toContain('"max_tokens":500');
     expect(request?.body).toContain('"reasoning_effort":"none"');
     expect(request?.body).toContain('"reasoning_format":"hidden"');
+    expect(request?.body).toContain("Newest-message response rule: Answer the newest question directly.");
   });
 
   it("does not expose an upstream failure to the learner", async () => {

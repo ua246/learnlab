@@ -1,12 +1,13 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { AssessmentResult, Database, HomeworkStatus } from "@/domain/types";
+import type { AssessmentResult, Database, HomeworkStatus, StudySessionSummary } from "@/domain/types";
 import { enrichDemoDatabase } from "@/data/demo-records";
 
 export interface ProgressRepository {
   getDatabase(): Promise<Database>;
   addAssessmentResult(result: AssessmentResult): Promise<AssessmentResult>;
   updateHomeworkStatus(homeworkId: string, studentId: string, status: HomeworkStatus): Promise<void>;
+  addStudySessionSummary(summary: StudySessionSummary): Promise<StudySessionSummary>;
 }
 
 export class JsonProgressRepository implements ProgressRepository {
@@ -39,6 +40,13 @@ export class JsonProgressRepository implements ProgressRepository {
     assignment.status = status;
     assignment.completedAt = status === "completed" ? new Date().toISOString().slice(0, 10) : undefined;
     await this.save(database);
+  }
+
+  async addStudySessionSummary(summary: StudySessionSummary): Promise<StudySessionSummary> {
+    const database = await this.getDatabase();
+    database.studySessionSummaries.push(summary);
+    await this.save(database);
+    return summary;
   }
 }
 
