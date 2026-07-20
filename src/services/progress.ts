@@ -207,6 +207,16 @@ export async function getTeacherTutorContext(teacherId: string, repository: Prog
   return getTeacherClassCoachContext(classItem.id, repository);
 }
 
+export async function getParentOverview(studentId: string, repository: ProgressRepository = progressRepository) {
+  const progress = await getStudentProgress(studentId, repository);
+  const priority = progress.recommended[0];
+  return {
+    ...progress,
+    upcomingAssessments: progress.subjects.map((subject, index) => ({ subjectName: subject.subjectName, paper: index % 2 === 0 ? 1 : 2, date: ["2026-07-28", "2026-08-04", "2026-08-11"][index], focus: subject.topics.slice().sort((a, b) => a.score - b.score)[0]?.topicName ?? "Course review" })),
+    parentSummary: `The clearest next step is ${priority?.topicName ?? "a focused science review"}.`,
+  };
+}
+
 export async function getClassStudents(classId: string, repository: ProgressRepository = progressRepository) {
   const insights = await getClassInsights(classId, repository);
   return insights.students;

@@ -17,4 +17,21 @@ These are intentionally readable codes for the **fictional Build Week demo only*
 
 The single master science-teacher demo code is `priya_shah_1985_03_05`; it is bound to class `c1` only.
 
+## Parent demo access
+
+Each fictional parent code is bound to exactly one fictional student. A parent can see that student's family overview and use the parent support assistant, but cannot see teacher-only notes or any other student's record.
+
+| Parent | Linked student | Demo code |
+| --- | --- | --- |
+| Rina Patel | Maya Patel (`s1`) | `rina_patel_1981_06_20` |
+| Mark Thompson | Leo Thompson (`s2`) | `mark_thompson_1980_02_12` |
+| Samira Khan | Aisha Khan (`s3`) | `samira_khan_1983_08_07` |
+| Hannah Williams | Noah Williams (`s4`) | `hannah_williams_1982_04_30` |
+| Giulia Rossi | Sofia Rossi (`s5`) | `giulia_rossi_1980_10_19` |
+| Daniel Clarke | Ethan Clarke (`s6`) | `daniel_clarke_1979_01_25` |
+| Nneka Okafor | Amara Okafor (`s7`) | `nneka_okafor_1984_03_14` |
+| Rachel Green | Jacob Green (`s8`) | `rachel_green_1981_09_02` |
+| Wei Chen | Lily Chen (`s9`) | `wei_chen_1980_05_21` |
+| Layla Ali | Ibrahim Ali (`s10`) | `layla_ali_1982_11_11` |
+
 The dashboard login and the Custom GPT Action use the same fictional code. The Action verifies the code server-side and rejects a request for a different student or class. Do not place these codes in the GPT instructions or use them with any real learner data.

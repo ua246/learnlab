@@ -9,7 +9,7 @@ type StoredTranscript = { summary: string; turns: Turn[] };
 
 type TutorPanelProps = {
   storageScope: string;
-  endpoint: "/api/tutor" | "/api/teacher-tutor";
+  endpoint: "/api/tutor" | "/api/teacher-tutor" | "/api/parent-tutor";
   eyebrow: string;
   title: string;
   notice: string;

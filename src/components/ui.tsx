@@ -21,7 +21,7 @@ export function AppShell({ children, roleLabel, userName }: { children: ReactNod
             <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-[#17324d] text-sm text-white">L</span>LearnLab
           </Link>
           <nav aria-label="Primary navigation" className="flex items-center gap-1 rounded-xl bg-[#f2f4f1] p-1 text-sm font-semibold">
-            {[{ href: "/student", label: "Student" }, { href: "/teacher", label: "Teacher" }].map((item) => (
+            {[{ href: "/student", label: "Student" }, { href: "/parent", label: "Parent" }, { href: "/teacher", label: "Teacher" }].map((item) => (
               <Link key={item.href} href={item.href} className={`focus-ring rounded-lg px-3 py-2 transition ${pathname === item.href ? "bg-white text-[#17324d] shadow-sm" : "text-[#6b747c] hover:text-[#17324d]"}`}>{item.label}</Link>
             ))}
           </nav>
