@@ -158,5 +158,6 @@ export function enrichDemoDatabase(database: Database): Database {
   database.learningProfiles = profiles.map((profile) => ({ ...profile }));
   database.academicYearRecords = buildYear10Records(database);
   database.examSkillObservations = buildExamSkillObservations(database, database.academicYearRecords);
+  database.studySessionSummaries ??= [];
   return database;
 }

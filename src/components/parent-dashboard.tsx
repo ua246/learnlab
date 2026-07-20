@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { StudentProgressView } from "@/services/progress";
 import { AppShell, MetricCard, SectionHeading, SubjectProgressCard } from "./ui";
 import { TutorPanel } from "./tutor-panel";
+import { LearningArchive } from "./learning-archive";
 
 type ParentOverview = StudentProgressView & { upcomingAssessments: Array<{ subjectName: string; paper: number; date: string; focus: string }>; parentSummary: string };
 
@@ -16,5 +17,6 @@ export function ParentDashboard() {
     <section className="mt-8"><SectionHeading eyebrow="Coming up" title="Known upcoming assessments"/><div className="grid gap-4 md:grid-cols-3">{data.upcomingAssessments.map((assessment) => <article key={assessment.subjectName} className="card p-5"><p className="text-sm font-bold">{assessment.subjectName} Paper {assessment.paper}</p><p className="mt-2 text-2xl font-bold">{new Date(assessment.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p><p className="mt-2 text-sm text-[#657078]">Focus: {assessment.focus}</p></article>)}</div></section>
     <section className="mt-8 grid gap-4 md:grid-cols-3"><MetricCard label="Overall mastery" value={`${data.overallProgress}%`} detail="from recent evidence"/><MetricCard label="Current priorities" value={data.recommended.length} detail="focused next steps"/><MetricCard label="Outstanding work" value={data.homework.filter((item) => item.status !== "completed").length} detail="to discuss together"/></section>
     <section className="mt-8"><TutorPanel storageScope="parent" endpoint="/api/parent-tutor" eyebrow="Parent support" title="How can I help at home?" notice="Fictional Build Week demo only. It uses your child&apos;s record to suggest practical support; it does not expose teacher-only information." emptyCopy="Ask how to help with the next test, what is coming up, or how to make revision feel manageable at home." placeholder="For example: How can I help my daughter prepare for her next test?" /></section>
+    <LearningArchive history={data.learningHistory} />
   </AppShell>;
 }

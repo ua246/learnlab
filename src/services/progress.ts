@@ -8,6 +8,7 @@ import type {
   InterventionStatus,
   SubjectKey,
   SubjectProgress,
+  StudySessionSummary,
   TopicMastery,
 } from "@/domain/types";
 import { progressRepository, type ProgressRepository } from "@/data/repository";
@@ -80,6 +81,7 @@ function buildLearningHistory(database: Database, studentId: string, currentSubj
     academicYears: [...(year10 ? [{ academicYear: year10.academicYear, yearGroup: year10.yearGroup, subjects: year10.subjects }] : []), { academicYear: "2025-2026" as const, yearGroup: 11 as const, subjects: currentSubjects.map((subject) => ({ subjectKey: subject.subjectKey, endOfYearScore: subject.averageScore, assessments: [] })) }],
     subjectGrowth,
     skillGrowth,
+    studySessions: database.studySessionSummaries.filter((session) => session.studentId === studentId).sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
     summary: strongestGrowth && continuingFocus ? `Since Year 10, the clearest score growth is in ${strongestGrowth.subjectName} (${strongestGrowth.year10Score}% to ${strongestGrowth.year11Score}%). The most useful current focus is ${continuingFocus.subjectName} (${continuingFocus.year11Score}% recent evidence).` : "There is not yet enough multi-year evidence to summarise progress.",
   };
 }
@@ -293,6 +295,7 @@ export async function getTeacherTutorContext(teacherId: string, repository: Prog
         academicYears: record.history.academicYears.map((year) => ({ ...year, subjects: year.subjects.filter((subject) => allowedSubjects.has(subject.subjectKey)) })),
         subjectGrowth: record.history.subjectGrowth.filter((subject) => allowedSubjects.has(subject.subjectKey)),
         skillGrowth: record.history.skillGrowth.filter((skill) => allowedSubjects.has(skill.subjectKey)),
+        studySessions: record.history.studySessions.filter((session) => allowedSubjects.has(session.subjectKey)),
       },
     })),
     allowedSubjects: teacher.subjectKeys,
@@ -340,6 +343,25 @@ export async function addAssessmentResult(
     topicScores: input.topicScores as AssessmentResult["topicScores"],
   };
   return repository.addAssessmentResult(result);
+}
+
+export async function addConfirmedStudySession(
+  studentId: string,
+  input: { subjectKey?: unknown; topic?: unknown; practised?: unknown; misconception?: unknown; evidenceOfUnderstanding?: unknown; nextStep?: unknown; confidence?: unknown; completed?: unknown; source?: unknown },
+  repository: ProgressRepository = progressRepository,
+) {
+  const database = await repository.getDatabase();
+  if (!database.students.some((student) => student.id === studentId)) throw new NotFoundError("Student not found");
+  const fields = ["topic", "practised", "misconception", "evidenceOfUnderstanding", "nextStep"] as const;
+  if (!input.subjectKey || typeof input.subjectKey !== "string" || !["physics", "chemistry", "biology"].includes(input.subjectKey)) throw new ValidationError("subjectKey must be a science subject");
+  if (!fields.every((field) => typeof input[field] === "string" && (input[field] as string).trim().length > 0 && (input[field] as string).length <= 500)) throw new ValidationError("study summary fields must be non-empty text up to 500 characters");
+  if (input.confidence !== "low" && input.confidence !== "medium" && input.confidence !== "high") throw new ValidationError("confidence must be low, medium or high");
+  if (typeof input.completed !== "boolean") throw new ValidationError("completed must be true or false");
+  if (input.source !== "dashboard" && input.source !== "custom-gpt") throw new ValidationError("source must be dashboard or custom-gpt");
+  const summary: StudySessionSummary = {
+    id: randomUUID(), studentId, subjectKey: input.subjectKey as SubjectKey, topic: (input.topic as string).trim(), practised: (input.practised as string).trim(), misconception: (input.misconception as string).trim(), evidenceOfUnderstanding: (input.evidenceOfUnderstanding as string).trim(), nextStep: (input.nextStep as string).trim(), confidence: input.confidence, completed: input.completed, source: input.source, confirmedByStudent: true, createdAt: new Date().toISOString(),
+  };
+  return repository.addStudySessionSummary(summary);
 }
 
 export async function patchHomework(

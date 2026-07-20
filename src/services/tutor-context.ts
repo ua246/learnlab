@@ -130,10 +130,12 @@ export function buildTeacherTutorRecordContext(context: TeacherClassCoachContext
     const allowedSubjects = context.allowedSubjects;
     const growth = history?.subjectGrowth.filter((item) => !allowedSubjects || allowedSubjects.includes(item.subjectKey)).map((item) => `${item.subjectName} ${item.year10Score}% to ${item.year11Score}%`).join(", ") || "No multi-year evidence.";
     const skills = history?.skillGrowth.filter((item) => !allowedSubjects || allowedSubjects.includes(item.subjectKey)).map((item) => `${item.skillKey.replaceAll("-", " ")}: ${item.year10Status ?? "no Year 10 evidence"} to ${item.year11Status}`).join(", ") || "No exam-skill evidence.";
+    const sessions = history?.studySessions.filter((item) => !allowedSubjects || allowedSubjects.includes(item.subjectKey)).slice(0, 3).map((item) => `${item.subjectKey} ${item.topic} (${item.completed ? "completed" : "not completed"}; next: ${item.nextStep})`).join(", ") || "No confirmed independent-study updates.";
     return [
       `${student.name}: intervention ${student.intervention}; latest evidence ${student.recentScore}%; homework ${student.homeworkStatus}; target ${student.targetGrade}, estimated ${student.estimatedGrade}.`,
       `Lowest topic evidence: ${lowTopics || "none recorded"}.`,
       `Year 10 to Year 11: ${growth}. Exam skills: ${skills}.`,
+      `Recent confirmed independent-study updates: ${sessions}.`,
       profile ? `Study preference: ${profile.preferredMethods.join(", ")}; motivation preference: ${profile.motivationStyle}.${profile.teacherCoachNote ? ` Teacher note: ${profile.teacherCoachNote}` : ""}` : "No additional learning profile.",
     ].join(" ");
   }).join("\n");

@@ -5,6 +5,7 @@ info:
   description: >-
     Read-only, fictional-data action gateway. Each request supplies an opaque access key.
     The server, not ChatGPT, checks that the requested student or class ID belongs to that key.
+    Study updates are stored only after the student explicitly confirms the structured summary.
 servers:
   - url: https://learnlabgpt.usairam.co.uk
 paths:
@@ -36,6 +37,20 @@ paths:
         '200': { description: Calculated fictional class insights }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /api/actions/student-study-update:
+    post:
+      operationId: saveMyConfirmedStudyUpdate
+      summary: Save a student-confirmed fictional study-session summary for the student bound to the supplied key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudyUpdateRequest'
+      responses:
+        '201': { description: Confirmed fictional study update saved }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   schemas:
     StudentRequest:
@@ -50,6 +65,20 @@ components:
       properties:
         teacherKey: { type: string, description: Opaque key issued for a teacher's permitted fictional classes. Never display it in the response. }
         classId: { type: string, example: c1 }
+    StudyUpdateRequest:
+      type: object
+      required: [studentKey, studentId, subjectKey, topic, practised, misconception, evidenceOfUnderstanding, nextStep, confidence, completed]
+      properties:
+        studentKey: { type: string, description: Opaque student key. Never repeat it in the response. }
+        studentId: { type: string, example: s1 }
+        subjectKey: { type: string, enum: [physics, chemistry, biology] }
+        topic: { type: string }
+        practised: { type: string }
+        misconception: { type: string }
+        evidenceOfUnderstanding: { type: string }
+        nextStep: { type: string }
+        confidence: { type: string, enum: [low, medium, high] }
+        completed: { type: boolean, description: Must reflect the student's explicit confirmation. }
     Error:
       type: object
       properties: { error: { type: string } }

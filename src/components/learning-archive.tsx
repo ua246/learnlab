@@ -1,0 +1,22 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import type { StudentProgressView } from "@/services/progress";
+import { SectionHeading } from "./ui";
+
+type Props = { history: StudentProgressView["learningHistory"]; allowSave?: boolean };
+
+export function LearningArchive({ history, allowSave = false }: Props) {
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    const form = new FormData(event.currentTarget);
+    const payload = Object.fromEntries(form.entries());
+    const response = await fetch("/api/study-sessions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...payload, completed: form.get("completed") === "on" }) });
+    if (!response.ok) { const body = await response.json().catch(() => null) as { error?: string } | null; setError(body?.error ?? "Could not save the study update."); return; }
+    setSaved(true); event.currentTarget.reset();
+  }
+  return <section className="mt-8"><SectionHeading eyebrow="Academic archive" title="Year 10 to Year 11"/><div className="card p-5"><p className="text-sm leading-6 text-[#657078]">{history.summary}</p><div className="mt-4 grid gap-3 sm:grid-cols-3">{history.subjectGrowth.map((subject) => <div key={subject.subjectKey} className="rounded-xl bg-[#f5f7f5] p-3"><p className="font-semibold">{subject.subjectName}</p><p className="mt-1 text-sm text-[#657078]">Year 10 {subject.year10Score}% → Year 11 {subject.year11Score}%</p><p className="mt-1 text-sm font-bold">{subject.change >= 0 ? "+" : ""}{subject.change} points</p></div>)}</div><button onClick={() => setOpen((value) => !value)} className="focus-ring mt-4 text-sm font-semibold text-[#1f7a5a]">{open ? "Hide archive detail" : "View archive detail"}</button>{open && <div className="mt-5 space-y-4 border-t border-[#e2e7e3] pt-5"><div><p className="text-sm font-bold">Year 10 assessments</p>{history.academicYears.find((year) => year.yearGroup === 10)?.subjects.map((subject) => <p key={subject.subjectKey} className="mt-2 text-sm text-[#657078]">{subject.subjectKey}: {subject.assessments.map((assessment) => `${assessment.title} (${assessment.score}%)`).join(" · ")}</p>)}</div><div><p className="text-sm font-bold">Exam-skill development</p>{history.skillGrowth.map((skill) => <p key={skill.skillKey} className="mt-1 text-sm text-[#657078]">{skill.skillKey.replaceAll("-", " ")}: {skill.year10Status ?? "not recorded"} → {skill.year11Status}</p>)}</div><div><p className="text-sm font-bold">Confirmed study updates</p>{history.studySessions.length ? history.studySessions.map((session) => <p key={session.id} className="mt-1 text-sm text-[#657078]">{session.subjectKey}: {session.topic} — {session.nextStep}</p>) : <p className="mt-1 text-sm text-[#657078]">No confirmed independent-study updates yet.</p>}</div></div>}</div>{allowSave && <form onSubmit={save} className="card mt-4 grid gap-3 p-5"><p className="font-semibold">End session and save learning summary</p><p className="text-sm text-[#657078]">Review and confirm this yourself. Saving records a study update only; it never changes grades or mastery.</p><div className="grid gap-3 sm:grid-cols-2"><select name="subjectKey" required className="rounded-xl border p-2"><option value="">Subject</option><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="biology">Biology</option></select><select name="confidence" required className="rounded-xl border p-2"><option value="">Confidence</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>{[["topic", "Topic"], ["practised", "What you practised"], ["misconception", "Misconception addressed"], ["evidenceOfUnderstanding", "Evidence of understanding"], ["nextStep", "Next step"]].map(([name, label]) => <input key={name} name={name} required maxLength={500} placeholder={label} className="rounded-xl border p-2 text-sm"/>)}<label className="text-sm"><input name="completed" type="checkbox" className="mr-2"/>I confirm this is an accurate summary of my own session.</label><button className="rounded-xl bg-[#1f7a5a] px-4 py-2 font-semibold text-white">Save confirmed update</button>{saved && <p className="text-sm text-[#1f7a5a]">Saved. Refresh the archive to see it.</p>}{error && <p className="text-sm text-[#a85143]">{error}</p>}</form>}</section>;
+}
