@@ -14,7 +14,7 @@ function signature(payload: string, secret: string) {
 export function createDemoSession(session: DemoSession): string | undefined {
   const secret = sessionSecret();
   if (!secret) return undefined;
-  const payload = session.role === "student" ? `student:${session.studentId}` : `teacher:${session.teacherId}`;
+  const payload = session.role === "student" ? `student:${session.studentId}` : session.role === "teacher" ? `teacher:${session.teacherId}` : `parent:${session.parentId}`;
   return `${payload}.${signature(payload, secret)}`;
 }
 
@@ -29,11 +29,11 @@ export function readDemoSession(value: string | undefined): DemoSession | undefi
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) return undefined;
 
   const [role, id, extraPart] = payload.split(":");
-  if (extraPart || (role !== "student" && role !== "teacher") || !id) return undefined;
+  if (extraPart || (role !== "student" && role !== "teacher" && role !== "parent") || !id) return undefined;
   return demoCredentials.find((credential) =>
-    role === "student"
-      ? credential.role === "student" && credential.studentId === id
-      : credential.role === "teacher" && credential.teacherId === id,
+    role === "student" ? credential.role === "student" && credential.studentId === id
+      : role === "teacher" ? credential.role === "teacher" && credential.teacherId === id
+        : credential.role === "parent" && credential.parentId === id,
   );
 }
 
