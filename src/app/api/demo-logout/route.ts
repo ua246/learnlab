@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
+import { cookieName } from "@/lib/demo-session";
 
 export async function POST() {
   const response = NextResponse.json({ ok: true });
-  response.cookies.set("learnlab_demo_session", "", { path: "/", maxAge: 0 });
+  response.cookies.set(cookieName, "", { path: "/", maxAge: 0 });
   return response;
 }

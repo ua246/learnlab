@@ -86,6 +86,8 @@ The included OpenAPI document is a starting point for a GPT Action or ChatGPT ap
 
 [`docs/gpt-science-coach.md`](docs/gpt-science-coach.md) is the ready-to-configure private Custom GPT pack for the LearnLab Science Coach, including its Socratic teaching contract, 25-minute session rhythm, capability settings, conversation starters and profile image. Use [`docs/gpt-science-coach-evaluation.md`](docs/gpt-science-coach-evaluation.md) to validate it only with fictional data. The real-data requirements remain explicitly separate in [`docs/gpt-real-data-roadmap.md`](docs/gpt-real-data-roadmap.md).
 
+[`docs/always-on-tutor.md`](docs/always-on-tutor.md) documents the optional student and teacher dashboard assistants. They use Groq only after a signed fictional session and use Upstash limits before a model call. Their secrets must be configured in Vercel; they are never committed.
+
 ## Prototype limitations
 
 There is no real authentication, authorisation, database server, concurrent-write handling, audit trail, external school integration or OpenAI call. JSON mutations persist locally and are intended only for a single-process demonstration. All pupils and results are fictional. The interface and documentation demonstrate the intended direction, not production security or compliance.
