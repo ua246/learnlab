@@ -2,7 +2,7 @@ import type { SubjectKey } from "@/domain/types";
 
 export type DemoSession =
   | { role: "student"; studentId: string; displayName: string }
-  | { role: "teacher"; teacherId: string; displayName: string }
+  | { role: "teacher"; teacherId: string; displayName: string; subjectKeys: SubjectKey[] }
   | { role: "parent"; parentId: string; studentId: string; displayName: string };
 
 type DemoCredential = DemoSession & { code: string };
@@ -20,7 +20,9 @@ export const demoCredentials: DemoCredential[] = [
   { role: "student", studentId: "s8", displayName: "Jacob Green", code: "jacob_green_2009_01_26" },
   { role: "student", studentId: "s9", displayName: "Lily Chen", code: "lily_chen_2009_12_04" },
   { role: "student", studentId: "s10", displayName: "Ibrahim Ali", code: "ibrahim_ali_2009_06_18" },
-  { role: "teacher", teacherId: "t1", displayName: "Ms Priya Shah", code: "priya_shah_1985_03_05" },
+  { role: "teacher", teacherId: "t1", displayName: "Ms Priya Shah", subjectKeys: ["chemistry"], code: "priya_shah_1985_03_05" },
+  { role: "teacher", teacherId: "t2", displayName: "Dr Hannah Lewis", subjectKeys: ["biology"], code: "hannah_lewis_1982_07_15" },
+  { role: "teacher", teacherId: "t3", displayName: "Mr Daniel Okoye", subjectKeys: ["physics"], code: "daniel_okoye_1980_01_28" },
   { role: "parent", parentId: "p1", studentId: "s1", displayName: "Rina Patel", code: "rina_patel_1981_06_20" },
   { role: "parent", parentId: "p2", studentId: "s2", displayName: "Mark Thompson", code: "mark_thompson_1980_02_12" },
   { role: "parent", parentId: "p3", studentId: "s3", displayName: "Samira Khan", code: "samira_khan_1983_08_07" },

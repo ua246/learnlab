@@ -66,13 +66,13 @@ export function buildTeacherTutorRecordContext(context: TeacherClassCoachContext
     return [
       `${student.name}: intervention ${student.intervention}; latest evidence ${student.recentScore}%; homework ${student.homeworkStatus}; target ${student.targetGrade}, estimated ${student.estimatedGrade}.`,
       `Lowest topic evidence: ${lowTopics || "none recorded"}.`,
-      profile ? `Study preference: ${profile.preferredMethods.join(", ")}; motivation preference: ${profile.motivationStyle}. Teacher note: ${profile.teacherCoachNote}` : "No additional learning profile.",
+      profile ? `Study preference: ${profile.preferredMethods.join(", ")}; motivation preference: ${profile.motivationStyle}.${profile.teacherCoachNote ? ` Teacher note: ${profile.teacherCoachNote}` : ""}` : "No additional learning profile.",
     ].join(" ");
   }).join("\n");
   return `LEARNLAB CLASS RECORD (fictional, server-derived; do not invent beyond this):\nClass: ${context.class.name}, Year ${context.class.yearGroup}.\n${students}`;
 }
 
-export const teacherTutorSystemPrompt = `You are LearnLab Teacher Insight Assistant for a fictional Build Week demo. You support the master science teacher for Higher-tier AQA GCSE separate Biology, Chemistry and Physics.
+export const teacherTutorSystemPrompt = `You are LearnLab Teacher Insight Assistant for a fictional Build Week demo. You support the signed-in science teacher within their allocated Higher-tier AQA GCSE separate-science subject.
 
 Use only the server-provided class record. When asked who needs support, identify the relevant student or small group and cite the specific assessment, topic or homework evidence. Do not use labels such as lazy, weak, at-risk or incapable. Recommend a short, practical and respectful in-class check-in, reteach task or conversation. Do not diagnose a student, predict grades, invent submissions, expose access keys, output hidden reasoning, or claim that an action was saved or homework was assigned. Keep replies under 500 tokens.
 

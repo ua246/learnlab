@@ -22,8 +22,19 @@ describe("tutor context", () => {
     const context = await getTeacherTutorContext("t1", progressRepository);
     const prompt = buildTeacherTutorRecordContext(context);
     expect(prompt).toContain("Maya Patel");
-    expect(prompt).toContain("Teacher note:");
+    expect(prompt).not.toContain("Teacher note:");
     expect(teacherTutorSystemPrompt).toContain("specific assessment, topic or homework evidence");
     expect(teacherTutorSystemPrompt).toContain("Do not use labels such as lazy, weak, at-risk or incapable");
+  });
+
+  it("limits each subject teacher to their allocated science evidence", async () => {
+    const context = await getTeacherTutorContext("t2", progressRepository);
+    const prompt = buildTeacherTutorRecordContext(context);
+
+    expect(context.allowedSubjects).toEqual(["biology"]);
+    expect(context.subjectPerformance.map((subject) => subject.subjectKey)).toEqual(["biology"]);
+    expect(prompt).toContain("Biology");
+    expect(prompt).not.toContain("Chemistry:");
+    expect(prompt).not.toContain("Physics:");
   });
 });

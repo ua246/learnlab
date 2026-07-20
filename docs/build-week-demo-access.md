@@ -15,7 +15,13 @@ These are intentionally readable codes for the **fictional Build Week demo only*
 | Lily Chen | `s9` | `lily_chen_2009_12_04` |
 | Ibrahim Ali | `s10` | `ibrahim_ali_2009_06_18` |
 
-The single master science-teacher demo code is `priya_shah_1985_03_05`; it is bound to class `c1` only.
+Teacher demo accounts are bound to class `c1` and their named science subject only:
+
+| Teacher | Subject | Demo code |
+| --- | --- | --- |
+| Ms Priya Shah | Chemistry | `priya_shah_1985_03_05` |
+| Dr Hannah Lewis | Biology | `hannah_lewis_1982_07_15` |
+| Mr Daniel Okoye | Physics | `daniel_okoye_1980_01_28` |
 
 ## Parent demo access
 

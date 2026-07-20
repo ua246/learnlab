@@ -19,7 +19,7 @@ describe("tutor route session boundary", () => {
 
   it("rejects teacher impersonation before it reaches the provider", async () => {
     process.env.TUTOR_SESSION_SECRET = "test-secret";
-    const teacherSession = createDemoSession({ role: "teacher", teacherId: "t1", displayName: "Ms Priya Shah" });
+    const teacherSession = createDemoSession({ role: "teacher", teacherId: "t1", displayName: "Ms Priya Shah", subjectKeys: ["chemistry"] });
     const response = await POST(requestWithSession(teacherSession, { message: "Teach me", history: [] }));
     expect(response.status).toBe(403);
   });
