@@ -3,7 +3,7 @@ import { cookieName, readDemoSession } from "@/lib/demo-session";
 import { GroqTutorError, requestGroqTutorReply, type TutorMessage } from "@/lib/groq-tutor";
 import { TutorConfigurationError, TutorQuotaError, consumeTutorQuota } from "@/lib/tutor-quota";
 import { getStudentCoachContext } from "@/services/progress";
-import { buildTutorRecordContext, tutorSystemPrompt } from "@/services/tutor-context";
+import { buildResponseGuidance, buildTutorRecordContext, tutorSystemPrompt } from "@/services/tutor-context";
 
 const maxMessageCharacters = 2_800;
 const maxSummaryCharacters = 1_800;
@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
     const reply = await requestGroqTutorReply({
       system: tutorSystemPrompt,
       recordContext: buildTutorRecordContext(coachContext, coachContext.learningProfile),
+      guidance: buildResponseGuidance(input.message.trim(), "student"),
       summary: input.summary,
       history,
       message: input.message.trim(),

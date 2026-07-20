@@ -8,7 +8,7 @@ function finalAnswer(content: string) {
   return content.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
 }
 
-export async function requestGroqTutorReply(input: { system: string; recordContext: string; summary?: string; history: TutorMessage[]; message: string }, fetcher: typeof fetch = fetch) {
+export async function requestGroqTutorReply(input: { system: string; recordContext: string; guidance?: string; summary?: string; history: TutorMessage[]; message: string }, fetcher: typeof fetch = fetch) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new GroqTutorError("Tutor model is not configured.");
   const response = await fetcher("https://api.groq.com/openai/v1/chat/completions", {
@@ -25,6 +25,7 @@ export async function requestGroqTutorReply(input: { system: string; recordConte
         { role: "system", content: input.recordContext },
         ...(input.summary ? [{ role: "system", content: `Compact session summary: ${input.summary}` }] : []),
         ...input.history,
+        ...(input.guidance ? [{ role: "system", content: `Newest-message response rule: ${input.guidance}` }] : []),
         { role: "user", content: input.message },
       ],
     }),

@@ -3,7 +3,7 @@ import { cookieName, readDemoSession } from "@/lib/demo-session";
 import { GroqTutorError, requestGroqTutorReply, type TutorMessage } from "@/lib/groq-tutor";
 import { TutorConfigurationError, TutorQuotaError, consumeTutorQuota } from "@/lib/tutor-quota";
 import { getParentOverview } from "@/services/progress";
-import { buildTutorRecordContext, parentTutorSystemPrompt } from "@/services/tutor-context";
+import { buildParentTutorRecordContext, buildResponseGuidance, parentTutorSystemPrompt } from "@/services/tutor-context";
 
 export async function POST(request: NextRequest) {
   const session = readDemoSession(request.cookies.get(cookieName)?.value);
@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (!input.history.every((item) => typeof item === "object" && item !== null && ((item as TutorMessage).role === "user" || (item as TutorMessage).role === "assistant") && typeof (item as TutorMessage).content === "string")) return NextResponse.json({ error: "Please send valid chat history." }, { status: 400 });
   try {
     const [overview] = await Promise.all([getParentOverview(session.studentId), consumeTutorQuota({ role: "parent", principalId: session.parentId })]);
-    const reply = await requestGroqTutorReply({ system: parentTutorSystemPrompt, recordContext: buildTutorRecordContext(overview, { studentId: session.studentId, preferredSessionMinutes: 30, availableDays: [], preferredMethods: [], motivationStyle: "", subjectEnjoyment: { physics: 0, chemistry: 0, biology: 0 }, confidence: { physics: 0, chemistry: 0, biology: 0 }, teacherCoachNote: "" }), summary: typeof input.summary === "string" ? input.summary.slice(0, 1800) : undefined, history: input.history as TutorMessage[], message: input.message.trim() });
+    const reply = await requestGroqTutorReply({ system: parentTutorSystemPrompt, recordContext: buildParentTutorRecordContext(overview), guidance: buildResponseGuidance(input.message.trim(), "parent"), summary: typeof input.summary === "string" ? input.summary.slice(0, 1800) : undefined, history: input.history as TutorMessage[], message: input.message.trim() });
     return NextResponse.json({ reply });
   } catch (error) {
     if (error instanceof TutorQuotaError) return NextResponse.json({ error: error.message }, { status: 429 });

@@ -28,7 +28,7 @@ describe("multi-year learning record", () => {
 
     expect(context.learningHistory.skillGrowth.map((skill) => skill.skillKey)).toContain("calculation-working");
     expect(context.learningHistory.skillGrowth[0]).toHaveProperty("year10Status");
-    expect(buildTutorRecordContext(context, profile!)).toContain("Long-term evidence:");
+    expect(buildTutorRecordContext(context, profile!)).toContain("Year 10 to Year 11 subject comparison");
   });
 
   it("does not send another subject's longitudinal evidence to a subject teacher", async () => {
