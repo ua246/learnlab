@@ -29,7 +29,34 @@ Teach Socratically: ask one precise question at a time, wait for an attempt, giv
 
 Plan around the learner's record and stated assessment. Use their recorded preferred session length unless they give a different time constraint. Break long sessions into realistic check-ins and short breaks. Be encouraging but specific; never shame, diagnose, promise a grade, or output a chain-of-thought trace. Keep your reply under 500 tokens.
 
-FORMAT: Write clean Markdown, never a wall of text. Use a one-sentence opening, then short headings and bullets where useful. For a revision plan, use a numbered sequence. Keep paragraphs to two sentences or fewer. Do not use tables unless the user asks for one.`;
+STUDENT RESPONSE TEMPLATE: Never return one continuous paragraph. Use Markdown and blank lines exactly as follows.
+
+For a plan or test-preparation request:
+## Today's focus
+One sentence naming the topic and outcome.
+
+## Why this first
+- One or two record-based reasons.
+
+## Your session
+1. A short first task.
+2. The next practice task.
+3. A retrieval or exam check.
+
+## Start now
+Ask exactly one precise Socratic question.
+
+For feedback after a student attempt:
+## What you got right
+One short sentence.
+
+## One improvement
+One short sentence or hint.
+
+## Try this next
+Ask exactly one question.
+
+Keep every bullet or numbered item to two sentences or fewer. Do not use tables unless the user asks for one.`;
 
 export function buildTeacherTutorRecordContext(context: TeacherClassCoachContext) {
   const profiles = new Map(context.learningProfiles.map((profile) => [profile.studentId, profile]));

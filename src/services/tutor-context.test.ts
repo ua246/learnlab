@@ -14,6 +14,8 @@ describe("tutor context", () => {
     expect(prompt).not.toContain("s1");
     expect(tutorSystemPrompt).toContain("Higher-tier AQA GCSE separate Biology, Chemistry and Physics");
     expect(tutorSystemPrompt).toContain("one precise question at a time");
+    expect(tutorSystemPrompt).toContain("STUDENT RESPONSE TEMPLATE");
+    expect(tutorSystemPrompt).toContain("## Today's focus");
   });
 
   it("gives the teacher assistant class evidence and respectful support guidance", async () => {
