@@ -19,7 +19,15 @@ export class JsonProgressRepository implements ProgressRepository {
 
   async getDatabase(): Promise<Database> {
     const persisted = await this.readRedis();
-    if (persisted) return enrichDemoDatabase(persisted);
+    if (persisted) {
+      try {
+        return enrichDemoDatabase(persisted);
+      } catch {
+        // The demo schema has evolved during Build Week. Do not let an older
+        // or incomplete shared record lock every fictional user out; recover
+        // from the committed demo record instead.
+      }
+    }
     const contents = await fs.readFile(this.filePath, "utf8");
     return enrichDemoDatabase(JSON.parse(contents) as Database);
   }
