@@ -5,6 +5,9 @@ export type InterventionStatus = "On track" | "Watch" | "Priority";
 export type AcademicYear = "2024-2025" | "2025-2026";
 export type ExamSkillKey = "calculation-working" | "units-and-equations" | "written-response-structure" | "command-words" | "time-management" | "checking-answers";
 export type ExamSkillStatus = "Needs practice" | "Developing" | "Secure";
+export type ExamPaper = 1 | 2 | "cross-paper";
+export type ConfidenceLevel = 1 | 2 | 3 | 4 | 5;
+export type ExamPriority = "secure" | "build confidence" | "priority practice";
 
 export interface User {
   id: string;
@@ -151,6 +154,88 @@ export interface StudySessionSummary {
   createdAt: string;
 }
 
+export interface CurriculumSpecification {
+  id: string;
+  examBoard: string;
+  qualification: string;
+  code: string;
+  subjectKey: SubjectKey;
+  version: string;
+  sourceUrl: string;
+  retrievedAt: string;
+}
+
+export interface SpecificationPoint {
+  id: string;
+  specificationId: string;
+  examBoard: string;
+  qualification: string;
+  specificationCode: string;
+  subjectKey: SubjectKey;
+  paper: ExamPaper;
+  topic: string;
+  subtopic: string;
+  statement: string;
+  tier: "Foundation" | "Higher" | "both" | "not applicable";
+  requiredPracticalTags: string[];
+  mathematicalTags: string[];
+  workingScientificallyTags: string[];
+  sourceUrl: string;
+  sourceSection: string;
+  curriculumVersion: string;
+  retrievedAt: string;
+  topicId?: string;
+}
+
+export interface StudentSpecificationEnrollment {
+  id: string;
+  studentId: string;
+  subjectKey: SubjectKey;
+  specificationId: string;
+}
+
+export interface UpcomingExam {
+  id: string;
+  title: string;
+  date: string;
+  classId?: string;
+  studentId?: string;
+  examBoard: string;
+  specificationCode: string;
+  subjectKey: SubjectKey;
+  paper: 1 | 2;
+  teacherId: string;
+  teacherInstructions?: string;
+  assessmentType: "mock" | "end-of-topic test" | "homework test" | "required practical" | "other";
+}
+
+export interface UpcomingExamSpecificationPoint {
+  examId: string;
+  specificationPointId: string;
+}
+
+export interface TopicConfidence {
+  id: string;
+  studentId: string;
+  specificationPointId: string;
+  level: ConfidenceLevel;
+  recordedAt: string;
+  source: "self-reported";
+}
+
+export interface TeacherUpdate {
+  id: string;
+  authorTeacherId: string;
+  studentId?: string;
+  classId?: string;
+  examId?: string;
+  subjectKey: SubjectKey;
+  message: string;
+  specificationPointIds: string[];
+  createdAt: string;
+  visibility: "student-and-parent" | "student-only" | "teacher-only";
+}
+
 export interface Database {
   users: User[];
   students: Student[];
@@ -168,6 +253,13 @@ export interface Database {
   academicYearRecords: AcademicYearRecord[];
   examSkillObservations: ExamSkillObservation[];
   studySessionSummaries: StudySessionSummary[];
+  curriculumSpecifications: CurriculumSpecification[];
+  specificationPoints: SpecificationPoint[];
+  studentSpecificationEnrollments: StudentSpecificationEnrollment[];
+  upcomingExams: UpcomingExam[];
+  upcomingExamSpecificationPoints: UpcomingExamSpecificationPoint[];
+  topicConfidence: TopicConfidence[];
+  teacherUpdates: TeacherUpdate[];
 }
 
 export interface TopicMastery {
