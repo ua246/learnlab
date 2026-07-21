@@ -3,6 +3,8 @@ import path from "node:path";
 import type { AssessmentResult, Database, HomeworkStatus, StudySessionSummary, TeacherUpdate, UpcomingExam, UpcomingExamSpecificationPoint } from "@/domain/types";
 import { enrichDemoDatabase } from "@/data/demo-records";
 
+export class PersistenceError extends Error {}
+
 export interface ProgressRepository {
   getDatabase(): Promise<Database>;
   addAssessmentResult(result: AssessmentResult): Promise<AssessmentResult>;
@@ -24,13 +26,36 @@ export class JsonProgressRepository implements ProgressRepository {
 
   private redisConfiguration() { const url = process.env.UPSTASH_REDIS_REST_URL; const token = process.env.UPSTASH_REDIS_REST_TOKEN; return url && token ? { url: url.replace(/\/$/, ""), token } : null; }
   private async readRedis(): Promise<Database | null> { const config = this.redisConfiguration(); if (!config) return null; try { const response = await fetch(`${config.url}/get/learnlab:fictional-demo:database`, { headers: { Authorization: `Bearer ${config.token}` }, cache: "no-store" }); const payload = await response.json() as { result?: string | null }; return typeof payload.result === "string" ? JSON.parse(payload.result) as Database : null; } catch { return null; } }
-  private async writeRedis(database: Database): Promise<boolean> { const config = this.redisConfiguration(); if (!config) return false; const response = await fetch(`${config.url}/set/learnlab:fictional-demo:database`, { method: "POST", headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" }, body: JSON.stringify(JSON.stringify(database)) }); return response.ok; }
+  private async writeRedis(database: Database): Promise<boolean> {
+    const config = this.redisConfiguration();
+    if (!config) return false;
+    try {
+      // Send the complete Redis command in the POST body. This avoids placing a
+      // full demo database in the URL and is the documented Upstash REST shape.
+      const response = await fetch(config.url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(["SET", "learnlab:fictional-demo:database", JSON.stringify(database)]),
+      });
+      const payload = await response.json().catch(() => null) as { result?: unknown; error?: unknown } | null;
+      if (!response.ok || payload?.result !== "OK") throw new PersistenceError("The shared demo record store did not accept this change.");
+      return true;
+    } catch (error) {
+      if (error instanceof PersistenceError) throw error;
+      throw new PersistenceError("The shared demo record store is temporarily unavailable.");
+    }
+  }
 
   private async save(database: Database): Promise<void> {
     if (await this.writeRedis(database)) return;
+    if (process.env.VERCEL) throw new PersistenceError("Demo record saving is not configured for this deployment. Add the Upstash Redis environment variables and redeploy.");
     const temporaryPath = `${this.filePath}.tmp`;
-    await fs.writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, "utf8");
-    await fs.rename(temporaryPath, this.filePath);
+    try {
+      await fs.writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, "utf8");
+      await fs.rename(temporaryPath, this.filePath);
+    } catch {
+      throw new PersistenceError("The local demo record could not be saved.");
+    }
   }
 
   async addAssessmentResult(result: AssessmentResult): Promise<AssessmentResult> {
