@@ -6,13 +6,15 @@ info:
     Read-only, fictional-data action gateway. Each request supplies an opaque access key.
     The server, not ChatGPT, checks that the requested student or class ID belongs to that key.
     Study updates are stored only after the student explicitly confirms the structured summary.
+    Student progress includes the student's authorised upcoming exams, explicitly linked AQA specification points,
+    recorded confidence, demonstrated topic evidence and only student-visible teacher updates.
 servers:
   - url: https://learnlabgpt.usairam.co.uk
 paths:
   /api/actions/student-progress:
     post:
       operationId: getMyStudentProgress
-      summary: Retrieve progress only for the student bound to the supplied student key.
+      summary: Retrieve progress and upcoming-exam specification facts only for the student bound to the supplied student key.
       requestBody:
         required: true
         content:
@@ -26,7 +28,7 @@ paths:
   /api/actions/teacher-class-insights:
     post:
       operationId: getMyTeacherClassInsights
-      summary: Retrieve insights only for a class bound to the supplied teacher key.
+      summary: Retrieve insights only for a class bound to the supplied teacher key. Do not infer an exam scope unless linked points are present.
       requestBody:
         required: true
         content:

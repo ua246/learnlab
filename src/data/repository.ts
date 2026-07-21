@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { AssessmentResult, Database, HomeworkStatus, StudySessionSummary } from "@/domain/types";
+import type { AssessmentResult, Database, HomeworkStatus, StudySessionSummary, TeacherUpdate, UpcomingExam, UpcomingExamSpecificationPoint } from "@/domain/types";
 import { enrichDemoDatabase } from "@/data/demo-records";
 
 export interface ProgressRepository {
@@ -8,6 +8,8 @@ export interface ProgressRepository {
   addAssessmentResult(result: AssessmentResult): Promise<AssessmentResult>;
   updateHomeworkStatus(homeworkId: string, studentId: string, status: HomeworkStatus): Promise<void>;
   addStudySessionSummary(summary: StudySessionSummary): Promise<StudySessionSummary>;
+  saveUpcomingExam(exam: UpcomingExam, links: UpcomingExamSpecificationPoint[]): Promise<UpcomingExam>;
+  saveTeacherUpdate(update: TeacherUpdate): Promise<TeacherUpdate>;
 }
 
 export class JsonProgressRepository implements ProgressRepository {
@@ -47,6 +49,24 @@ export class JsonProgressRepository implements ProgressRepository {
     database.studySessionSummaries.push(summary);
     await this.save(database);
     return summary;
+  }
+
+  async saveUpcomingExam(exam: UpcomingExam, links: UpcomingExamSpecificationPoint[]): Promise<UpcomingExam> {
+    const database = await this.getDatabase();
+    const index = database.upcomingExams.findIndex((item) => item.id === exam.id);
+    if (index === -1) database.upcomingExams.push(exam); else database.upcomingExams[index] = exam;
+    database.upcomingExamSpecificationPoints = database.upcomingExamSpecificationPoints.filter((item) => item.examId !== exam.id);
+    database.upcomingExamSpecificationPoints.push(...links);
+    await this.save(database);
+    return exam;
+  }
+
+  async saveTeacherUpdate(update: TeacherUpdate): Promise<TeacherUpdate> {
+    const database = await this.getDatabase();
+    const index = database.teacherUpdates.findIndex((item) => item.id === update.id);
+    if (index === -1) database.teacherUpdates.push(update); else database.teacherUpdates[index] = update;
+    await this.save(database);
+    return update;
   }
 }
 

@@ -9,7 +9,9 @@ import type {
   SubjectKey,
   SubjectProgress,
   StudySessionSummary,
+  TeacherUpdate,
   TopicMastery,
+  UpcomingExam,
 } from "@/domain/types";
 import { progressRepository, type ProgressRepository } from "@/data/repository";
 
@@ -24,6 +26,43 @@ function studentName(database: Database, studentId: string): string {
   const user = student && database.users.find((item) => item.id === student.userId);
   if (!student || !user) throw new NotFoundError("Student not found");
   return user.name;
+}
+
+function priorityFor(confidence: number | undefined, mastery: TopicMastery | undefined) {
+  if (confidence === undefined || !mastery || mastery.evidenceCount === 0) return { label: "build confidence" as const, reason: confidence === undefined ? "No self-reported confidence has been recorded." : "No demonstrated topic evidence has been recorded.", evidenceState: "no evidence" as const };
+  if (confidence <= 2 || mastery.score < 50) return { label: "priority practice" as const, reason: confidence <= 2 ? "Self-reported confidence is low." : "Demonstrated mastery is below 50%.", evidenceState: "available" as const };
+  if (confidence >= 4 && mastery.score >= 70) return { label: "secure" as const, reason: "Confidence is high and demonstrated mastery is at least 70%.", evidenceState: "available" as const };
+  return { label: "build confidence" as const, reason: "Confidence and demonstrated mastery are not both yet secure.", evidenceState: "available" as const };
+}
+
+function visibleTeacherUpdates(database: Database, studentId: string, classId: string | undefined, examId: string, audience: "student" | "parent" | "teacher") {
+  return database.teacherUpdates.filter((update) => {
+    if (update.examId && update.examId !== examId) return false;
+    if (update.studentId && update.studentId !== studentId) return false;
+    if (update.classId && update.classId !== classId) return false;
+    if (audience === "teacher") return true;
+    return audience === "student" ? update.visibility === "student-only" || update.visibility === "student-and-parent" : update.visibility === "student-and-parent";
+  });
+}
+
+function buildStudentUpcomingExams(database: Database, studentId: string, classId: string | undefined, subjects: SubjectProgress[], audience: "student" | "parent" | "teacher" = "student") {
+  const enrollmentBySubject = new Map(database.studentSpecificationEnrollments.filter((item) => item.studentId === studentId).map((item) => [item.subjectKey, item]));
+  return database.upcomingExams
+    .filter((exam) => (exam.studentId === studentId || (!exam.studentId && exam.classId === classId)))
+    .filter((exam) => enrollmentBySubject.get(exam.subjectKey)?.specificationId === database.curriculumSpecifications.find((item) => item.code === exam.specificationCode && item.subjectKey === exam.subjectKey)?.id)
+    .sort((left, right) => left.date.localeCompare(right.date))
+    .map((exam) => {
+      const subject = subjects.find((item) => item.subjectKey === exam.subjectKey);
+      const pointIds = database.upcomingExamSpecificationPoints.filter((item) => item.examId === exam.id).map((item) => item.specificationPointId);
+      const points = pointIds.flatMap((pointId) => {
+        const point = database.specificationPoints.find((item) => item.id === pointId);
+        if (!point) return [];
+        const confidence = database.topicConfidence.find((item) => item.studentId === studentId && item.specificationPointId === point.id)?.level;
+        const mastery = point.topicId ? subject?.topics.find((item) => item.topicId === point.topicId) : undefined;
+        return [{ ...point, confidence, mastery: mastery ? { score: mastery.score, evidenceCount: mastery.evidenceCount } : undefined, priority: priorityFor(confidence, mastery) }];
+      });
+      return { ...exam, specificationPoints: points, teacherUpdates: visibleTeacherUpdates(database, studentId, classId, exam.id, audience) };
+    });
 }
 
 function buildSubjectProgress(database: Database, studentId: string, subjectKey: SubjectKey): SubjectProgress {
@@ -141,6 +180,7 @@ export async function getStudentProgress(studentId: string, repository: Progress
     recommended,
     intervention: intervention(subjects, overdueCount),
     learningHistory: buildLearningHistory(db, studentId, subjects),
+    upcomingExams: buildStudentUpcomingExams(db, studentId, classItem?.id, subjects),
   };
 }
 
@@ -254,7 +294,42 @@ export async function getTeacherClassCoachContext(classId: string, repository: P
     ...insights,
     learningProfiles: db.learningProfiles.filter((profile) => studentIds.has(profile.studentId)),
     longitudinalRecords: insights.students.map((student) => ({ studentId: student.studentId, history: buildLearningHistory(db, student.studentId, student.subjects, true) })),
+    upcomingExams: db.upcomingExams.filter((exam) => exam.classId === classId).sort((left, right) => left.date.localeCompare(right.date)).map((exam) => ({
+      ...exam,
+      specificationPoints: db.upcomingExamSpecificationPoints.filter((link) => link.examId === exam.id).flatMap((link) => db.specificationPoints.filter((point) => point.id === link.specificationPointId)),
+      studentVisibleUpdates: db.teacherUpdates.filter((update) => update.examId === exam.id && (update.visibility === "student-only" || update.visibility === "student-and-parent")),
+    })),
   };
+}
+
+export async function getTeacherExamTimeline(teacherId: string, classId: string, repository: ProgressRepository = progressRepository) {
+  const db = await repository.getDatabase();
+  const teacher = db.teachers.find((item) => item.id === teacherId);
+  if (!teacher) throw new NotFoundError("Teacher not found");
+  if (!db.classes.some((item) => item.id === classId)) throw new NotFoundError("Class not found");
+  const studentIds = db.classMemberships.filter((item) => item.classId === classId).map((item) => item.studentId);
+  const progressRows = await Promise.all(studentIds.map((studentId) => getStudentProgress(studentId, repository)));
+  return db.upcomingExams
+    .filter((exam) => exam.classId === classId && teacher.subjectKeys.includes(exam.subjectKey))
+    .sort((left, right) => left.date.localeCompare(right.date))
+    .map((exam) => {
+      const specificationPoints = db.upcomingExamSpecificationPoints.filter((item) => item.examId === exam.id).flatMap((link) => {
+        const point = db.specificationPoints.find((item) => item.id === link.specificationPointId);
+        if (!point) return [];
+        const states = progressRows.map((progress) => {
+          const mastery = point.topicId ? progress.subjects.find((subject) => subject.subjectKey === point.subjectKey)?.topics.find((topic) => topic.topicId === point.topicId) : undefined;
+          const confidence = db.topicConfidence.find((item) => item.studentId === progress.student.id && item.specificationPointId === point.id)?.level;
+          return { studentId: progress.student.id, name: progress.student.name, confidence, mastery: mastery ? { score: mastery.score, evidenceCount: mastery.evidenceCount } : undefined, priority: priorityFor(confidence, mastery), overdueLinkedWork: Boolean(point.topicId && progress.homework.some((item) => item.status === "overdue" && item.topicIds?.includes(point.topicId!))) };
+        });
+        return [{ ...point, readiness: {
+          secure: states.filter((item) => item.priority.label === "secure").length,
+          buildingConfidence: states.filter((item) => item.priority.label === "build confidence").length,
+          priorityPractice: states.filter((item) => item.priority.label === "priority practice").length,
+          studentsNeedingAttention: states.filter((item) => item.priority.label === "priority practice" || item.priority.evidenceState === "no evidence" || item.overdueLinkedWork),
+        } }];
+      });
+      return { ...exam, specificationPoints, studentVisibleUpdates: db.teacherUpdates.filter((update) => update.examId === exam.id && (update.visibility === "student-only" || update.visibility === "student-and-parent")) };
+    });
 }
 
 export async function getTeacherTutorContext(teacherId: string, repository: ProgressRepository = progressRepository) {
@@ -264,6 +339,7 @@ export async function getTeacherTutorContext(teacherId: string, repository: Prog
   const classItem = database.classes.find((item) => item.teacherId === teacherId) ?? database.classes[0];
   if (!classItem) throw new NotFoundError("Teacher class not found");
   const context = await getTeacherClassCoachContext(classItem.id, repository);
+  const examTimeline = await getTeacherExamTimeline(teacherId, classItem.id, repository);
   const allowedSubjects = new Set(teacher.subjectKeys);
   const students = context.students.map((student) => {
     const subjects = student.subjects.filter((subject) => allowedSubjects.has(subject.subjectKey));
@@ -299,15 +375,16 @@ export async function getTeacherTutorContext(teacherId: string, repository: Prog
       },
     })),
     allowedSubjects: teacher.subjectKeys,
+    examTimeline,
   };
 }
 
 export async function getParentOverview(studentId: string, repository: ProgressRepository = progressRepository) {
-  const progress = await getStudentProgress(studentId, repository);
+  const [progress, db] = await Promise.all([getStudentProgress(studentId, repository), repository.getDatabase()]);
   const priority = progress.recommended[0];
   return {
     ...progress,
-    upcomingAssessments: progress.subjects.map((subject, index) => ({ subjectName: subject.subjectName, paper: index % 2 === 0 ? 1 : 2, date: ["2026-07-28", "2026-08-04", "2026-08-11"][index], focus: subject.topics.slice().sort((a, b) => a.score - b.score)[0]?.topicName ?? "Course review" })),
+    upcomingExams: buildStudentUpcomingExams(db, studentId, db.classMemberships.find((item) => item.studentId === studentId)?.classId, progress.subjects, "parent"),
     parentSummary: `The clearest next step is ${priority?.topicName ?? "a focused science review"}.`,
   };
 }
@@ -362,6 +439,69 @@ export async function addConfirmedStudySession(
     id: randomUUID(), studentId, subjectKey: input.subjectKey as SubjectKey, topic: (input.topic as string).trim(), practised: (input.practised as string).trim(), misconception: (input.misconception as string).trim(), evidenceOfUnderstanding: (input.evidenceOfUnderstanding as string).trim(), nextStep: (input.nextStep as string).trim(), confidence: input.confidence, completed: input.completed, source: input.source, confirmedByStudent: true, createdAt: new Date().toISOString(),
   };
   return repository.addStudySessionSummary(summary);
+}
+
+function readExamInput(input: Record<string, unknown>, teacherId: string, database: Database, existing?: UpcomingExam): { exam: UpcomingExam; pointIds: string[] } {
+  const subjectKey = input.subjectKey ?? existing?.subjectKey;
+  const specificationCode = input.specificationCode ?? existing?.specificationCode;
+  const paper = input.paper ?? existing?.paper;
+  const title = input.title ?? existing?.title;
+  const date = input.date ?? existing?.date;
+  const classId = input.classId ?? existing?.classId;
+  const assessmentType = input.assessmentType ?? existing?.assessmentType;
+  if (typeof title !== "string" || !title.trim() || title.length > 160 || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ValidationError("title and date are required for an upcoming exam");
+  if (subjectKey !== "physics" && subjectKey !== "chemistry" && subjectKey !== "biology") throw new ValidationError("subjectKey must be a science subject");
+  if (typeof specificationCode !== "string" || !database.curriculumSpecifications.some((item) => item.code === specificationCode && item.subjectKey === subjectKey)) throw new ValidationError("This exam board and specification are not installed for the selected subject");
+  if (paper !== 1 && paper !== 2) throw new ValidationError("paper must be 1 or 2");
+  if (typeof classId !== "string" || !database.classes.some((item) => item.id === classId)) throw new ValidationError("classId must identify an existing class");
+  if (!(["mock", "end-of-topic test", "homework test", "required practical", "other"] as const).includes(assessmentType as UpcomingExam["assessmentType"])) throw new ValidationError("assessmentType is invalid");
+  const pointIds = Array.isArray(input.specificationPointIds) ? input.specificationPointIds : existing ? database.upcomingExamSpecificationPoints.filter((item) => item.examId === existing.id).map((item) => item.specificationPointId) : [];
+  if (!pointIds.every((item) => typeof item === "string")) throw new ValidationError("specificationPointIds must be an array of IDs");
+  const points = pointIds.map((id) => database.specificationPoints.find((item) => item.id === id));
+  if (points.some((point) => !point || point.subjectKey !== subjectKey || point.specificationCode !== specificationCode || (point.paper !== paper && point.paper !== "cross-paper"))) throw new ValidationError("Every linked specification point must match this subject, specification and paper");
+  return { exam: { id: existing?.id ?? randomUUID(), title: title.trim(), date, classId, examBoard: "AQA", specificationCode, subjectKey, paper, teacherId, teacherInstructions: typeof input.teacherInstructions === "string" ? input.teacherInstructions.trim().slice(0, 500) : existing?.teacherInstructions, assessmentType: assessmentType as UpcomingExam["assessmentType"] }, pointIds: pointIds as string[] };
+}
+
+export async function saveTeacherExam(teacherId: string, input: Record<string, unknown>, repository: ProgressRepository = progressRepository) {
+  const database = await repository.getDatabase();
+  const teacher = database.teachers.find((item) => item.id === teacherId);
+  if (!teacher) throw new NotFoundError("Teacher not found");
+  const existing = typeof input.id === "string" ? database.upcomingExams.find((item) => item.id === input.id) : undefined;
+  if (typeof input.id === "string" && !existing) throw new NotFoundError("Upcoming exam not found");
+  if (existing && existing.teacherId !== teacherId) throw new ValidationError("Only the creating teacher can edit this upcoming exam");
+  const { exam, pointIds } = readExamInput(input, teacherId, database, existing);
+  if (!teacher.subjectKeys.includes(exam.subjectKey)) throw new ValidationError("This teacher is not authorised for the selected subject");
+  return repository.saveUpcomingExam(exam, pointIds.map((specificationPointId) => ({ examId: exam.id, specificationPointId })));
+}
+
+export async function saveTeacherRecordUpdate(teacherId: string, input: Record<string, unknown>, repository: ProgressRepository = progressRepository) {
+  const database = await repository.getDatabase();
+  const teacher = database.teachers.find((item) => item.id === teacherId);
+  if (!teacher) throw new NotFoundError("Teacher not found");
+  const existing = typeof input.id === "string" ? database.teacherUpdates.find((item) => item.id === input.id) : undefined;
+  if (typeof input.id === "string" && !existing) throw new NotFoundError("Teacher update not found");
+  if (existing && existing.authorTeacherId !== teacherId) throw new ValidationError("Only the author can edit this teacher update");
+  const subjectKey = input.subjectKey ?? existing?.subjectKey;
+  const message = input.message ?? existing?.message;
+  const visibility = input.visibility ?? existing?.visibility;
+  const classId = input.classId ?? existing?.classId;
+  const studentId = input.studentId ?? existing?.studentId;
+  const examId = input.examId ?? existing?.examId;
+  const specificationPointIds = Array.isArray(input.specificationPointIds) ? input.specificationPointIds : existing?.specificationPointIds ?? [];
+  if ((subjectKey !== "physics" && subjectKey !== "chemistry" && subjectKey !== "biology") || !teacher.subjectKeys.includes(subjectKey)) throw new ValidationError("This teacher is not authorised for the selected subject");
+  if (typeof message !== "string" || !message.trim() || message.length > 500) throw new ValidationError("message must be non-empty text up to 500 characters");
+  if (visibility !== "student-and-parent" && visibility !== "student-only" && visibility !== "teacher-only") throw new ValidationError("visibility is invalid");
+  const directScopes = [classId, studentId].filter((item) => typeof item === "string");
+  if (directScopes.length > 1 || (directScopes.length === 0 && typeof examId !== "string")) throw new ValidationError("A teacher update must have one class, student or exam scope");
+  if (typeof classId === "string" && !database.classes.some((item) => item.id === classId)) throw new ValidationError("classId must identify an existing class");
+  if (typeof studentId === "string" && !database.students.some((item) => item.id === studentId)) throw new ValidationError("studentId must identify an existing student");
+  if (typeof examId === "string") {
+    const exam = database.upcomingExams.find((item) => item.id === examId);
+    if (!exam || exam.subjectKey !== subjectKey) throw new ValidationError("examId must identify an upcoming exam in the selected subject");
+  }
+  if (!Array.isArray(specificationPointIds) || !specificationPointIds.every((item) => typeof item === "string" && database.specificationPoints.some((point) => point.id === item && point.subjectKey === subjectKey))) throw new ValidationError("specificationPointIds must match the selected subject");
+  const update: TeacherUpdate = { id: existing?.id ?? randomUUID(), authorTeacherId: teacherId, classId: typeof classId === "string" ? classId : undefined, studentId: typeof studentId === "string" ? studentId : undefined, examId: typeof examId === "string" ? examId : undefined, subjectKey, message: message.trim(), specificationPointIds: specificationPointIds as string[], createdAt: existing?.createdAt ?? new Date().toISOString(), visibility };
+  return repository.saveTeacherUpdate(update);
 }
 
 export async function patchHomework(

@@ -1,4 +1,5 @@
 import type { AcademicYearRecord, Database, ExamSkillKey, ExamSkillObservation, ExamSkillStatus, Homework, StudentLearningProfile, SubjectKey, Topic } from "@/domain/types";
+import { aqaSeparateSciencePoints, aqaSeparateScienceSpecifications } from "@/data/curriculum";
 
 const paperTopics: Array<Pick<Topic, "id" | "subjectKey" | "name" | "paper">> = [
   { id: "p-energy", subjectKey: "physics", paper: 1, name: "Energy" },
@@ -159,5 +160,30 @@ export function enrichDemoDatabase(database: Database): Database {
   database.academicYearRecords = buildYear10Records(database);
   database.examSkillObservations = buildExamSkillObservations(database, database.academicYearRecords);
   database.studySessionSummaries ??= [];
+  database.curriculumSpecifications ??= aqaSeparateScienceSpecifications.map((item) => ({ ...item }));
+  database.specificationPoints ??= aqaSeparateSciencePoints.map((item) => ({ ...item, requiredPracticalTags: [...item.requiredPracticalTags], mathematicalTags: [...item.mathematicalTags], workingScientificallyTags: [...item.workingScientificallyTags] }));
+  database.studentSpecificationEnrollments ??= database.students.flatMap((student) => database.curriculumSpecifications.map((specification) => ({
+    id: `enrol-${student.id}-${specification.code}`, studentId: student.id, subjectKey: specification.subjectKey, specificationId: specification.id,
+  })));
+  database.upcomingExams ??= [
+    { id: "exam-physics-p1", title: "Physics Paper 1 end-of-topic test", date: "2026-07-28", classId: "c1", examBoard: "AQA", specificationCode: "8463", subjectKey: "physics", paper: 1, teacherId: "t3", assessmentType: "end-of-topic test", teacherInstructions: "Bring a calculator and show all working with units." },
+    { id: "exam-chemistry-p2", title: "Chemistry Paper 2 preparation test", date: "2026-08-04", classId: "c1", examBoard: "AQA", specificationCode: "8462", subjectKey: "chemistry", paper: 2, teacherId: "t1", assessmentType: "mock", teacherInstructions: "Use precise chemical vocabulary in extended responses." },
+    { id: "exam-biology-p1", title: "Biology Paper 1 assessment", date: "2026-08-11", classId: "c1", examBoard: "AQA", specificationCode: "8461", subjectKey: "biology", paper: 1, teacherId: "t2", assessmentType: "end-of-topic test" },
+    { id: "exam-physics-p2-unlinked", title: "Physics Paper 2 planning check", date: "2026-08-18", classId: "c1", examBoard: "AQA", specificationCode: "8463", subjectKey: "physics", paper: 2, teacherId: "t3", assessmentType: "other" },
+  ];
+  database.upcomingExamSpecificationPoints ??= [
+    { examId: "exam-physics-p1", specificationPointId: "aqa-8463-4-1" }, { examId: "exam-physics-p1", specificationPointId: "aqa-8463-4-2" }, { examId: "exam-physics-p1", specificationPointId: "aqa-8463-4-3" },
+    { examId: "exam-chemistry-p2", specificationPointId: "aqa-8462-4-6" }, { examId: "exam-chemistry-p2", specificationPointId: "aqa-8462-4-8" },
+    { examId: "exam-biology-p1", specificationPointId: "aqa-8461-4-1" }, { examId: "exam-biology-p1", specificationPointId: "aqa-8461-4-4" },
+  ];
+  database.topicConfidence ??= database.students.flatMap((student, studentIndex) => database.upcomingExamSpecificationPoints.map((link, pointIndex) => ({
+    id: `confidence-${student.id}-${link.specificationPointId}`, studentId: student.id, specificationPointId: link.specificationPointId,
+    level: (((studentIndex + pointIndex) % 5) + 1) as 1 | 2 | 3 | 4 | 5, recordedAt: "2026-07-20", source: "self-reported" as const,
+  }))).filter((item) => !(item.studentId === "s2" && item.specificationPointId === "aqa-8461-4-4"));
+  database.teacherUpdates ??= [
+    { id: "update-physics-p1", authorTeacherId: "t3", classId: "c1", examId: "exam-physics-p1", subjectKey: "physics", message: "Revise circuit symbols, power calculations and energy transfers; show units on every calculation.", specificationPointIds: ["aqa-8463-4-1", "aqa-8463-4-2"], createdAt: "2026-07-20", visibility: "student-and-parent" },
+    { id: "update-chemistry-p2", authorTeacherId: "t1", classId: "c1", examId: "exam-chemistry-p2", subjectKey: "chemistry", message: "Practise using evidence to explain conclusions in chemical-analysis questions.", specificationPointIds: ["aqa-8462-4-8"], createdAt: "2026-07-20", visibility: "student-only" },
+    { id: "update-physics-private", authorTeacherId: "t3", studentId: "s4", examId: "exam-physics-p1", subjectKey: "physics", message: "Teacher planning note: offer a quiet check-in before the test.", specificationPointIds: ["aqa-8463-4-2"], createdAt: "2026-07-20", visibility: "teacher-only" },
+  ];
   return database;
 }
