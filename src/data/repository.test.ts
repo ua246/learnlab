@@ -13,6 +13,18 @@ afterEach(() => {
 });
 
 describe("JsonProgressRepository shared demo persistence", () => {
+  it("recovers from an incompatible shared demo record", async () => {
+    process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io";
+    process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ result: JSON.stringify({ users: [] }) })));
+
+    const repository = new JsonProgressRepository(path.join(process.cwd(), "data", "seed.json"));
+    const database = await repository.getDatabase();
+
+    expect(database.students).toHaveLength(10);
+    expect(database.students.some((student) => student.id === "s4")).toBe(true);
+  });
+
   it("sends the full SET command in the Upstash request body", async () => {
     process.env.UPSTASH_REDIS_REST_URL = "https://example.upstash.io";
     process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
