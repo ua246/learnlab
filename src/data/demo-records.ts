@@ -1,5 +1,5 @@
 import type { AcademicYearRecord, Database, ExamSkillKey, ExamSkillObservation, ExamSkillStatus, Homework, StudentLearningProfile, SubjectKey, Topic } from "@/domain/types";
-import { aqaSeparateSciencePoints, aqaSeparateScienceSpecifications } from "@/data/curriculum";
+import { aqaSeparateSciencePoints, aqaSeparateScienceSpecifications, aqaSeparateScienceSubPoints } from "@/data/curriculum";
 
 const paperTopics: Array<Pick<Topic, "id" | "subjectKey" | "name" | "paper">> = [
   { id: "p-energy", subjectKey: "physics", paper: 1, name: "Energy" },
@@ -162,6 +162,7 @@ export function enrichDemoDatabase(database: Database): Database {
   database.studySessionSummaries ??= [];
   database.curriculumSpecifications ??= aqaSeparateScienceSpecifications.map((item) => ({ ...item }));
   database.specificationPoints ??= aqaSeparateSciencePoints.map((item) => ({ ...item, requiredPracticalTags: [...item.requiredPracticalTags], mathematicalTags: [...item.mathematicalTags], workingScientificallyTags: [...item.workingScientificallyTags] }));
+  database.specificationSubPoints ??= aqaSeparateScienceSubPoints.map((item) => ({ ...item }));
   database.studentSpecificationEnrollments ??= database.students.flatMap((student) => database.curriculumSpecifications.map((specification) => ({
     id: `enrol-${student.id}-${specification.code}`, studentId: student.id, subjectKey: specification.subjectKey, specificationId: specification.id,
   })));

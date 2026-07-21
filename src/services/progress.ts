@@ -441,7 +441,7 @@ export async function addConfirmedStudySession(
   return repository.addStudySessionSummary(summary);
 }
 
-function readExamInput(input: Record<string, unknown>, teacherId: string, database: Database, existing?: UpcomingExam): { exam: UpcomingExam; pointIds: string[] } {
+function readExamInput(input: Record<string, unknown>, teacherId: string, database: Database, existing?: UpcomingExam): { exam: UpcomingExam; pointIds: string[]; subPointIds: string[] } {
   const subjectKey = input.subjectKey ?? existing?.subjectKey;
   const specificationCode = input.specificationCode ?? existing?.specificationCode;
   const paper = input.paper ?? existing?.paper;
@@ -459,7 +459,11 @@ function readExamInput(input: Record<string, unknown>, teacherId: string, databa
   if (!pointIds.every((item) => typeof item === "string")) throw new ValidationError("specificationPointIds must be an array of IDs");
   const points = pointIds.map((id) => database.specificationPoints.find((item) => item.id === id));
   if (points.some((point) => !point || point.subjectKey !== subjectKey || point.specificationCode !== specificationCode || (point.paper !== paper && point.paper !== "cross-paper"))) throw new ValidationError("Every linked specification point must match this subject, specification and paper");
-  return { exam: { id: existing?.id ?? randomUUID(), title: title.trim(), date, classId, examBoard: "AQA", specificationCode, subjectKey, paper, teacherId, teacherInstructions: typeof input.teacherInstructions === "string" ? input.teacherInstructions.trim().slice(0, 500) : existing?.teacherInstructions, assessmentType: assessmentType as UpcomingExam["assessmentType"] }, pointIds: pointIds as string[] };
+  const subPointIds = Array.isArray(input.subSpecificationPointIds) ? input.subSpecificationPointIds : [];
+  if (!subPointIds.every((item) => typeof item === "string")) throw new ValidationError("subSpecificationPointIds must be an array of IDs");
+  const subPoints = (database.specificationSubPoints ?? []).filter((item) => subPointIds.includes(item.id));
+  if (subPoints.length !== subPointIds.length || subPoints.some((item) => item.subjectKey !== subjectKey || item.specificationCode !== specificationCode || item.paper !== paper)) throw new ValidationError("Every linked sub-specification point must match this subject, specification and paper");
+  return { exam: { id: existing?.id ?? randomUUID(), title: title.trim(), date, classId, examBoard: "AQA", specificationCode, subjectKey, paper, teacherId, teacherInstructions: typeof input.teacherInstructions === "string" ? input.teacherInstructions.trim().slice(0, 500) : existing?.teacherInstructions, assessmentType: assessmentType as UpcomingExam["assessmentType"] }, pointIds: pointIds as string[], subPointIds: subPointIds as string[] };
 }
 
 export async function saveTeacherExam(teacherId: string, input: Record<string, unknown>, repository: ProgressRepository = progressRepository) {
@@ -469,9 +473,12 @@ export async function saveTeacherExam(teacherId: string, input: Record<string, u
   const existing = typeof input.id === "string" ? database.upcomingExams.find((item) => item.id === input.id) : undefined;
   if (typeof input.id === "string" && !existing) throw new NotFoundError("Upcoming exam not found");
   if (existing && existing.teacherId !== teacherId) throw new ValidationError("Only the creating teacher can edit this upcoming exam");
-  const { exam, pointIds } = readExamInput(input, teacherId, database, existing);
+  const { exam, pointIds, subPointIds } = readExamInput(input, teacherId, database, existing);
   if (!teacher.subjectKeys.includes(exam.subjectKey)) throw new ValidationError("This teacher is not authorised for the selected subject");
-  return repository.saveUpcomingExam(exam, pointIds.map((specificationPointId) => ({ examId: exam.id, specificationPointId })));
+  const byParent = new Map<string, string[]>();
+  for (const subPointId of subPointIds) { const parent = database.specificationSubPoints?.find((item) => item.id === subPointId)?.specificationPointId; if (parent) byParent.set(parent, [...(byParent.get(parent) ?? []), subPointId]); }
+  const allParents = [...new Set([...pointIds, ...byParent.keys()])];
+  return repository.saveUpcomingExam(exam, allParents.map((specificationPointId) => ({ examId: exam.id, specificationPointId, subSpecificationPointIds: byParent.get(specificationPointId) })));
 }
 
 export async function saveTeacherRecordUpdate(teacherId: string, input: Record<string, unknown>, repository: ProgressRepository = progressRepository) {

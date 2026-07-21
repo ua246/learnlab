@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { SubjectProgress, TopicMastery } from "@/domain/types";
+import { ThemeToggle } from "./theme-toggle";
 
 const subjectStyle = {
   physics: { dot: "bg-[#3d6da1]", wash: "bg-[#eef4fb]", text: "text-[#315d8e]" },
@@ -25,7 +26,7 @@ export function AppShell({ children, roleLabel, userName }: { children: ReactNod
               <Link key={item.href} href={item.href} className={`focus-ring rounded-lg px-3 py-2 transition ${pathname === item.href ? "bg-white text-[#17324d] shadow-sm" : "text-[#6b747c] hover:text-[#17324d]"}`}>{item.label}</Link>
             ))}
           </nav>
-          <div className="hidden text-right sm:block"><p className="text-sm font-semibold">{userName}</p><p className="text-xs text-[#78828a]">{roleLabel}</p></div>
+          <div className="flex items-center gap-3"><ThemeToggle/><div className="hidden text-right sm:block"><p className="text-sm font-semibold">{userName}</p><p className="text-xs text-[#78828a]">{roleLabel}</p></div></div>
         </div>
       </header>
       <main className="mx-auto max-w-[1440px] px-5 py-7 lg:px-10 lg:py-9">{children}</main>
