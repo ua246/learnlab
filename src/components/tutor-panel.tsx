@@ -1,8 +1,13 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, type ComponentProps, useMemo, useRef, useState } from "react";
 import { ArrowUpIcon, ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
-import ReactMarkdown from "react-markdown";
+import Markdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+
+const ReactMarkdown = (props: ComponentProps<typeof Markdown>) => <Markdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]} {...props}/>;
 
 type Turn = { role: "user" | "assistant"; content: string };
 type StoredTranscript = { summary: string; turns: Turn[] };
