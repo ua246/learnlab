@@ -14,8 +14,8 @@ describe("tutor context", () => {
     expect(prompt).not.toContain("s1");
     expect(tutorSystemPrompt).toContain("Higher-tier AQA GCSE separate Biology, Chemistry and Physics");
     expect(tutorSystemPrompt).toContain("Socratic teaching only");
-    expect(tutorSystemPrompt).toContain("STUDENT RESPONSE TEMPLATE");
-    expect(tutorSystemPrompt).toContain("## Today's focus");
+    expect(tutorSystemPrompt).toContain("never force headings or a fixed template");
+    expect(tutorSystemPrompt).toContain("one precise Socratic starting question");
     expect(prompt).toContain("Year 10 to Year 11 subject comparison");
     expect(prompt).toContain("Chemistry: Year 10");
   });
