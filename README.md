@@ -1,78 +1,53 @@
 # LearnLab
 
-LearnLab is a polished early prototype of a persistent Year 11 AQA GCSE Science progress platform. Students see evidence-based strengths, gaps, homework and three revision priorities. Teachers see class performance, target gaps, homework completion, topic patterns and intervention flags. Both views use the same API-backed fictional dataset.
+**LearnLab** is a fictional Build Week demonstration of a persistent GCSE Science learning record. It brings assessment evidence, homework, topic mastery, upcoming AQA exams and teacher updates into role-aware student, teacher and parent experiences.
+
+It is not a grading engine and it does not use model output as the source of truth. Deterministic TypeScript calculations create the record; the optional assistants explain the permitted facts from that record.
+
+**Links:** [live demo](https://learnlabgpt.usairam.co.uk) · [source repository](https://github.com/ua246/learnlab) · [fictional demo access](docs/build-week-demo-access.md)
+
+## The problem
+
+Revision is often driven by scattered test marks, homework reminders and vague advice. Students do not see the specific evidence behind a suggested next step; teachers need to piece together class patterns; and upcoming assessments are not usually linked to the exact content being assessed.
+
+LearnLab demonstrates a structured record that keeps these facts together over time. It separates demonstrated mastery from a student's own confidence, links upcoming assessments to curriculum points, and presents explainable priorities rather than invented predictions.
+
+## What is implemented
+
+- Student dashboard: assessment history and score trends, Paper 1/2 topic mastery, homework, upcoming exams, Year 10-to-Year 11 archive, and explainable revision priorities.
+- Teacher dashboard: class overview, subject-scoped student records, topic gaps, upcoming-exam authoring linked to AQA specification points and sub-points, and an evidence-grounded class assistant.
+- Parent dashboard: one linked student's overview, assessment history, archive and a bounded support assistant. Teacher-only and student-only updates are excluded.
+- Curriculum scope: AQA GCSE separate Biology (8461), Chemistry (8462), and Physics (8463), including Paper 1 and Paper 2 points represented in the demo dataset.
+- Tutor routes: signed fictional sessions derive the permitted student, teacher or parent context server-side. The dashboard assistants use Groq when configured; they are quota-limited and explicitly unavailable if not configured.
+- Custom GPT Action demo: a separate, read-only key-scoped API contract in [`docs/openapi-actions.yaml`](docs/openapi-actions.yaml). It is intentionally for fictional Build Week data only.
 
 ## Run locally
 
-Requirements: Node.js 20.9 or newer and npm.
+Requirements: Node.js 20.9+ and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). For a production-like run:
+Open [http://localhost:3000](http://localhost:3000).
+
+For a production-like local run:
 
 ```bash
 npm run build
 npm start
 ```
 
-## Configuration
-
-The application does not require environment variables for normal localhost use. To access the development server through another hostname or IP address, copy `.env.example` to `.env.local` and set `LEARNLAB_DEV_ORIGIN` to that hostname or IP without a protocol or port. For example:
+For normal local dashboard use, set a session secret in an uncommitted `.env.local` file:
 
 ```env
-LEARNLAB_DEV_ORIGIN=192.168.1.20
+TUTOR_SESSION_SECRET=replace-with-a-random-local-secret
 ```
 
-Restart `npm run dev` after changing the value. `.env.local` is intentionally ignored and must not be committed.
+The optional Groq tutor and shared demo persistence additionally require `GROQ_API_KEY`, `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. See [`.env.example`](.env.example) and [`docs/always-on-tutor.md`](docs/always-on-tutor.md). Never commit secrets.
 
-## Demo journey
-
-1. Open `/teacher`, keep class `11S/Sc1`, and compare subject cards.
-2. Filter to Chemistry and inspect the topic grid and grade gaps.
-3. Select Noah Williams or Jacob Green to open an intervention detail panel.
-4. Choose **Open in student dashboard** to see the shared record from that pupil's perspective.
-5. Switch between fictional students using the selector on `/student`.
-
-## Routes
-
-- `/` — concise product introduction and role entry points
-- `/student` — student progress, assessments, mastery, homework and recommendations
-- `/teacher` — class metrics, subject filter, topic heatmap, sortable roster and student detail
-
-## API summary
-
-- `GET /api/students`
-- `GET /api/students/{studentId}`
-- `GET /api/students/{studentId}/progress`
-- `POST /api/students/{studentId}/assessment-results`
-- `GET /api/classes`
-- `GET /api/classes/{classId}`
-- `GET /api/classes/{classId}/students`
-- `GET /api/classes/{classId}/insights`
-- `PATCH /api/homework/{homeworkId}`
-
-Responses use JSON, validated mutations return 400 for invalid input, unknown resources return 404, and unexpected failures return a generic 500 response. See [`docs/openapi.yaml`](docs/openapi.yaml) for the read contract.
-
-## Project structure
-
-```text
-data/                  deterministic fictional JSON data
-docs/                  architecture and future Action contract
-src/app/               pages and server-side API route handlers
-src/components/        reusable interface and dashboard components
-src/data/              repository abstraction and JSON adapter
-src/domain/            strict types and pure mastery calculations
-src/services/          dashboard view models and use cases
-```
-
-## Data and calculations
-
-`data/seed.json` is the prototype system of record. It contains ten fictional pupils in one class with stable targets, assessments, topic scores and homework. The repository enriches it with deterministic Year 10 Paper 1-led history and separate exam-skill observations, so Year 10 evidence never alters live Year 11 mastery. `ProgressRepository` isolates storage so PostgreSQL can replace JSON later. Mastery and recommendations are deterministic TypeScript calculations; no AI is used.
-
-## Quality commands
+## Test and build
 
 ```bash
 npm run lint
@@ -80,18 +55,59 @@ npm test
 npm run build
 ```
 
-## Future ChatGPT integration
+## Fictional demo access
 
-The included OpenAPI document is a starting point for a GPT Action or ChatGPT app. The optional [`docs/gpt-action.md`](docs/gpt-action.md) adds a read-only, key-scoped fictional-data demonstration gateway and its separate Action schema. [`docs/local-model.md`](docs/local-model.md) records the validated 6 GB VRAM local-model recommendation for a separate demo server. In production, per-user OAuth identifies the caller and backend permissions derive which student/class records may be accessed. The central database remains authoritative. AI may explain retrieved evidence and generate revision suggestions; it must not invent progress or select an arbitrary student identity. Full boundaries are documented in `AGENTS.md` and `docs/architecture.md`.
+All records, names, dates, scores and access codes are fabricated. They are not real credentials.
 
-[`docs/gpt-science-coach.md`](docs/gpt-science-coach.md) is the ready-to-configure private Custom GPT pack for the LearnLab Science Coach, including its Socratic teaching contract, 25-minute session rhythm, capability settings, conversation starters and profile image. Use [`docs/gpt-science-coach-evaluation.md`](docs/gpt-science-coach-evaluation.md) to validate it only with fictional data. The real-data requirements remain explicitly separate in [`docs/gpt-real-data-roadmap.md`](docs/gpt-real-data-roadmap.md).
+| Role | Example demo code | Result |
+| --- | --- | --- |
+| Student | `noah_williams_2009_02_16` | Noah's student dashboard |
+| Chemistry teacher | `priya_shah_1985_03_05` | Chemistry-scoped teacher dashboard |
+| Parent | `rina_patel_1981_06_20` | Maya Patel's linked parent dashboard |
 
-[`docs/always-on-tutor.md`](docs/always-on-tutor.md) documents the optional student and teacher dashboard assistants. They use Groq only after a signed fictional session and use Upstash limits before a model call. Their secrets must be configured in Vercel; they are never committed.
+The complete fictional list, including all students and parents, is in [`docs/build-week-demo-access.md`](docs/build-week-demo-access.md). The Custom GPT Action uses its own generated, key-scoped demo access grant; do not use dashboard demo codes as a production authentication scheme.
 
-## Prototype limitations
+## Architecture
 
-There is no real authentication, authorisation, database server, concurrent-write handling, audit trail, external school integration or OpenAI call. JSON mutations persist locally and are intended only for a single-process demonstration. All pupils and results are fictional. The interface and documentation demonstrate the intended direction, not production security or compliance.
+```text
+Role-scoped dashboard or Custom GPT Action
+                ↓
+Next.js App Router pages and /api route handlers
+                ↓
+Services: view models, validation and deterministic calculations
+                ↓
+Domain types + ProgressRepository
+                ↓
+Fictional seed data / optional Upstash shared demo record
+```
 
-## Build Week privacy notice
+- `src/domain/`: types and mastery calculations.
+- `src/services/`: student, teacher and parent view models plus exam/specification logic.
+- `src/data/`: fictional seed data, curriculum data and the persistence seam.
+- `src/app/api/`: validation, role-scoped routes and tutor endpoints.
+- `docs/`: Action schema, curriculum index, tutor setup, privacy and demo instructions.
 
-The public [`/privacy`](/privacy) page is the privacy notice for the time-limited LearnLab Science Coach demonstration. It states that the Action uses fictional, read-only data only and must not be used with real student or school information.
+The demo’s topics, assessment results, homework and targets are deterministic. Topic mastery is calculated from recorded, topic-linked assessment evidence; it is not an AI judgement. The optional tutors receive only server-built, role-appropriate context and cannot alter grades, targets, mastery, homework or teacher notes.
+
+## Codex and GPT-5.6 in this Build Week project
+
+Codex, with GPT-5.6, was used as the development agent to inspect the existing codebase, implement and review scoped changes, write regression tests, run lint/test/build validation, and prepare documentation. It helped turn the product decisions into the Next.js UI, API routes, deterministic calculations and test coverage in this repository.
+
+The product itself does **not** call GPT-5.6 at runtime. GPT-5.6/Codex was used to build the project. The optional dashboard assistant is a separate Groq-backed fictional demo, and the Custom GPT is a separate Action-based experience.
+
+## Privacy and scope boundaries
+
+- This is a fictional Build Week demonstration only. Do not enter real pupil, parent or school data.
+- Demo access codes are convenience gates, not production authentication.
+- Dashboard navigation uses fictional role/session gates: students, teachers and parents land in their corresponding demo view, and each parent view is linked to one fictional student.
+- General dashboard API routes are prototype routes, not hardened production authorisation. The stricter server-side scopes in this repository are the dashboard tutor routes and the Custom GPT Action gateway.
+- Teacher-only and student-only notes are excluded from parent contexts.
+- The dashboard tutor derives identity and permitted record scope from its signed demo session. The browser cannot select an arbitrary student record for the tutor.
+- The Custom GPT Action is read-only and key-scoped for fictional data. It must not be used with real learner data.
+- A real deployment would require authenticated identity, consent, safeguarding review, audit logs, encryption, retention/deletion controls and a proper database. These are not implemented here.
+
+## Limitations
+
+This is an early prototype, not a production school system. The shared demo uses fictional data and free-tier infrastructure. Groq, Upstash and Vercel availability is quota-dependent. Live classroom integrations, real authentication, production data governance and automated grading are outside this repository's scope.
+
+For additional technical detail, see [`docs/architecture.md`](docs/architecture.md), [`docs/gpt-action.md`](docs/gpt-action.md), [`docs/always-on-tutor.md`](docs/always-on-tutor.md), and [`/privacy`](https://learnlabgpt.usairam.co.uk/privacy).
