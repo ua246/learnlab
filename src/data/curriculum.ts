@@ -1,4 +1,4 @@
-import type { CurriculumSpecification, SpecificationPoint, SubjectKey } from "@/domain/types";
+import type { CurriculumSpecification, SpecificationPoint, SpecificationSubPoint, SubjectKey } from "@/domain/types";
 
 // Concise index derived from the official AQA subject-content and at-a-glance pages.
 // It deliberately indexes assessable topic headings rather than reproducing specification PDFs.
@@ -50,6 +50,11 @@ export const aqaSeparateSciencePoints: SpecificationPoint[] = (Object.keys(defin
     sourceUrl: sources[subjectKey], sourceSection: `Section ${section}: ${topic}`, curriculumVersion: version, retrievedAt, topicId: topicIds[`${subjectKey}:${topic}`],
   })));
 });
+
+export const aqaSeparateScienceSubPoints: SpecificationSubPoint[] = aqaSeparateSciencePoints.flatMap((point) => [
+  { id: `${point.id}-knowledge`, specificationPointId: point.id, subjectKey: point.subjectKey, specificationCode: point.specificationCode, paper: point.paper as 1 | 2, statement: `Recall the core knowledge for ${point.topic.toLowerCase()}.`, sourceSection: point.sourceSection },
+  { id: `${point.id}-application`, specificationPointId: point.id, subjectKey: point.subjectKey, specificationCode: point.specificationCode, paper: point.paper as 1 | 2, statement: `Apply ${point.topic.toLowerCase()} ideas in an unfamiliar GCSE question.`, sourceSection: point.sourceSection },
+]);
 
 export function installedSpecification(specificationId: string) {
   return aqaSeparateScienceSpecifications.find((item) => item.id === specificationId);

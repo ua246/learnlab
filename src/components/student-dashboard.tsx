@@ -4,7 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import type { SubjectKey } from "@/domain/types";
 import type { StudentProgressView } from "@/services/progress";
-import { AppShell, SectionHeading, StatusPill, SubjectProgressCard, subjectStyle } from "./ui";
+import { AppShell, SectionHeading, StatusPill, SubjectProgressCard } from "./ui";
+import { AssessmentChart } from "./assessment-chart";
 import { TutorPanel } from "./tutor-panel";
 import { LearningArchive } from "./learning-archive";
 
@@ -16,12 +17,9 @@ async function fetchJson<T>(url: string): Promise<T> { const response = await fe
 function date(value: string) { return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); }
 
 function AssessmentTrend({ items, subject }: { items: StudentProgressView["recentAssessments"]; subject: SubjectKey }) {
-  const points = [...items].filter((item) => item.subjectKey === subject).sort((a, b) => a.date.localeCompare(b.date));
-  if (!points.length) return <p className="text-sm text-[#657078]">No assessment evidence is recorded for this subject yet.</p>;
-  const values = points.map((item) => item.score); const width = 620; const height = 180;
-  const path = values.map((score, index) => `${24 + (index * (width - 48)) / Math.max(values.length - 1, 1)},${height - 28 - (score * (height - 56)) / 100}`).join(" ");
-  return <div><svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${subject} assessment scores over time: ${points.map((item) => `${item.score}% on ${date(item.date)}`).join(", ")}`} className="h-auto w-full rounded-xl bg-[#f7f9f7]"><line x1="24" x2={width - 24} y1={height - 28} y2={height - 28} stroke="#cfd8d2"/><polyline points={path} fill="none" stroke={subjectStyle[subject].dot.includes("blue") ? "#28618f" : subjectStyle[subject].dot.includes("amber") ? "#b36a17" : "#1f7a5a"} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>{points.map((item, index) => { const x = 24 + (index * (width - 48)) / Math.max(points.length - 1, 1); const y = height - 28 - (item.score * (height - 56)) / 100; return <g key={item.id}><circle cx={x} cy={y} r="5" fill="#17324d"/><title>{`${item.title}: ${item.score}% on ${date(item.date)}`}</title></g>; })}</svg><div className="mt-3 flex justify-between text-xs text-[#657078]"><span>{date(points[0].date)}</span><span>Latest: {points.at(-1)?.score}%</span></div></div>;
+  return <AssessmentChart items={items} subject={subject}/>;
 }
+
 
 export function StudentDashboard() {
   const [data, setData] = useState<StudentProgressView | null>(null); const [section, setSection] = useState<Section>("overview"); const [assessmentSubject, setAssessmentSubject] = useState<SubjectKey>("biology"); const [tutorMessage, setTutorMessage] = useState(""); const [tutorPrefill, setTutorPrefill] = useState("");

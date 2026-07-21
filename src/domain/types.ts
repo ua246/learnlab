@@ -187,6 +187,16 @@ export interface SpecificationPoint {
   topicId?: string;
 }
 
+export interface SpecificationSubPoint {
+  id: string;
+  specificationPointId: string;
+  subjectKey: SubjectKey;
+  specificationCode: string;
+  paper: 1 | 2;
+  statement: string;
+  sourceSection: string;
+}
+
 export interface StudentSpecificationEnrollment {
   id: string;
   studentId: string;
@@ -212,6 +222,7 @@ export interface UpcomingExam {
 export interface UpcomingExamSpecificationPoint {
   examId: string;
   specificationPointId: string;
+  subSpecificationPointIds?: string[];
 }
 
 export interface TopicConfidence {
@@ -255,6 +266,7 @@ export interface Database {
   studySessionSummaries: StudySessionSummary[];
   curriculumSpecifications: CurriculumSpecification[];
   specificationPoints: SpecificationPoint[];
+  specificationSubPoints?: SpecificationSubPoint[];
   studentSpecificationEnrollments: StudentSpecificationEnrollment[];
   upcomingExams: UpcomingExam[];
   upcomingExamSpecificationPoints: UpcomingExamSpecificationPoint[];

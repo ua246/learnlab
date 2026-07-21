@@ -16,11 +16,18 @@ export class JsonProgressRepository implements ProgressRepository {
   constructor(private readonly filePath = path.join(process.cwd(), "data", "seed.json")) {}
 
   async getDatabase(): Promise<Database> {
+    const persisted = await this.readRedis();
+    if (persisted) return enrichDemoDatabase(persisted);
     const contents = await fs.readFile(this.filePath, "utf8");
     return enrichDemoDatabase(JSON.parse(contents) as Database);
   }
 
+  private redisConfiguration() { const url = process.env.UPSTASH_REDIS_REST_URL; const token = process.env.UPSTASH_REDIS_REST_TOKEN; return url && token ? { url: url.replace(/\/$/, ""), token } : null; }
+  private async readRedis(): Promise<Database | null> { const config = this.redisConfiguration(); if (!config) return null; try { const response = await fetch(`${config.url}/get/learnlab:fictional-demo:database`, { headers: { Authorization: `Bearer ${config.token}` }, cache: "no-store" }); const payload = await response.json() as { result?: string | null }; return typeof payload.result === "string" ? JSON.parse(payload.result) as Database : null; } catch { return null; } }
+  private async writeRedis(database: Database): Promise<boolean> { const config = this.redisConfiguration(); if (!config) return false; const response = await fetch(`${config.url}/set/learnlab:fictional-demo:database`, { method: "POST", headers: { Authorization: `Bearer ${config.token}`, "Content-Type": "application/json" }, body: JSON.stringify(JSON.stringify(database)) }); return response.ok; }
+
   private async save(database: Database): Promise<void> {
+    if (await this.writeRedis(database)) return;
     const temporaryPath = `${this.filePath}.tmp`;
     await fs.writeFile(temporaryPath, `${JSON.stringify(database, null, 2)}\n`, "utf8");
     await fs.rename(temporaryPath, this.filePath);
