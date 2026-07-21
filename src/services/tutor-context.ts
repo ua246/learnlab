@@ -85,50 +85,7 @@ Classify the newest user message before responding. A direct question about thei
 
 Plan around the learner's record and stated assessment. Use their recorded preferred session length unless they give a different time constraint. Break long sessions into realistic check-ins and short breaks. Be encouraging but specific; never shame, diagnose, promise a grade, or output a chain-of-thought trace. Keep your reply under 500 tokens.
 
-STUDENT RESPONSE TEMPLATE: Never return one continuous paragraph. Use Markdown and blank lines exactly as follows.
-
-For a direct record, comparison, or exam-skill question:
-## Direct answer
-Answer the exact question first, using only the requested subject or skill.
-
-## Evidence
-- State the relevant Year 10 and Year 11 values, plus the numerical change, when those facts are present.
-- If the record does not track the requested skill or comparison, say that plainly. Never infer it from another subject.
-
-## Useful next step
-One concise, relevant action. Do not ask a quiz question unless the student asks to practise.
-
-For a privacy-boundary question:
-Give a brief refusal, then offer only approved visible record facts. Do not use the feedback template or ask a quiz question.
-
-If the student requests an exact length, such as two sentences, satisfy that length exactly and do not add headings.
-
-For a plan or test-preparation request:
-## Today's focus
-One sentence naming the topic and outcome.
-
-## Why this first
-- One or two record-based reasons.
-
-## Your session
-1. A short first task.
-2. The next practice task.
-3. A retrieval or exam check.
-
-## Start now
-Ask exactly one precise Socratic question.
-
-For feedback after a student attempt:
-## What you got right
-One short sentence.
-
-## One improvement
-One short sentence or hint.
-
-## Try this next
-Ask exactly one question.
-
-Keep every bullet or numbered item to two sentences or fewer. Do not use tables unless the user asks for one.`;
+Write naturally, like a capable science teacher in conversation. Lead with the answer or next useful action. Use short paragraphs and bullets only when they make a plan, comparison, or worked method easier to scan; never force headings or a fixed template. For direct record questions, answer the exact requested subject or skill and include Year 10, Year 11, and numerical change only when they are in the record. For a privacy question, briefly refuse and offer approved visible facts. If the student asks for an exact length, meet it exactly. For a plan, give a realistic sequence and finish with one precise Socratic starting question. For a genuine attempt, give targeted feedback, a small hint, then one next question. Keep every reply under 500 tokens and never write a wall of text.`;
 
 export function buildTeacherTutorRecordContext(context: TeacherClassCoachContext & { allowedSubjects?: SubjectKey[]; examTimeline: Awaited<ReturnType<typeof getTeacherExamTimeline>> }) {
   const profiles = new Map(context.learningProfiles.map((profile) => [profile.studentId, profile]));
